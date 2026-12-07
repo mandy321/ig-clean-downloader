@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         IG Clean Downloader (HQ Media, Thumbnails, Avatars & Picker)
 // @namespace    https://github.com/mandy321/ig-clean-downloader
-// @version      1.7.0
+// @version      1.7.1
 // @author       mandy321
 // @license      MIT
 // @description  Download or preview in a new tab the highest-quality Instagram posts, carousels, reels, stories, highlights, video thumbnails, and HD profile pictures, with thumbnail picker modal, story tagged profiles, and native video controls.
@@ -2208,8 +2208,8 @@
             ? Math.min(80, Math.max(12, Math.round(span / 0.5)))
             : Math.min(24, Math.max(6, Math.round(span / 0.12)));
         const stepDt = span / steps;
-        const maxResults = isFullScan ? 6 : 3;
-        const minGap = isFullScan ? 1.0 : 0.25;
+        const maxResults = isFullScan ? 30 : 12;
+        const minGap = isFullScan ? 0.5 : 0.15;
 
         const w = 320;
         const h = Math.max(180, Math.round((video.videoHeight / (video.videoWidth || 1)) * w)) || 180;
@@ -2249,6 +2249,10 @@
             fullCanvas.width = video.videoWidth || 1080;
             fullCanvas.height = video.videoHeight || 1920;
             const fullCtx = fullCanvas.getContext('2d');
+            const container = video.closest('article, section, div[role="dialog"], div') || document.body;
+            const uname = sanitizeFilename(getUsernameFromContainer(container, null) || 'instagram');
+            const dateStr = formatDatePrefix(null, container);
+            const code = sanitizeFilename(getShortcodeFromContainer(container) || 'video');
             const results = [];
             for (const item of top) {
                 await seekTo(item.time);
@@ -2260,7 +2264,7 @@
                         score: Math.round(item.score),
                         blob,
                         url: URL.createObjectURL(blob),
-                        filename: `sharpest_frame_${item.time.toFixed(2)}s.png`,
+                        filename: `${uname}_${dateStr}_${code}_${item.time.toFixed(2)}s_sharpest.png`,
                         label: `@ ${item.time.toFixed(2)}s (Sharpness: ${Math.round(item.score)})`
                     });
                 }
@@ -2304,11 +2308,13 @@
                 <img src="${res.url}" style="width:100%;height:200px;object-fit:contain;background:#000;border-radius:6px;" />
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
                     <button type="button" class="ig-clean-btn-sm ig-sf-save">Save PNG</button>
+                    <button type="button" class="ig-clean-btn-sm ig-sf-tab">New Tab</button>
                     <button type="button" class="ig-clean-btn-sm ig-sf-copy">Copy</button>
                     <button type="button" class="ig-clean-btn-sm ig-sf-jump">Jump</button>
                 </div>
             `;
             card.querySelector('.ig-sf-save').onclick = () => triggerBlobDownload(res.blob, res.filename);
+            card.querySelector('.ig-sf-tab').onclick = () => openUrlInNewTab(res.url);
             card.querySelector('.ig-sf-copy').onclick = async (e) => {
                 try {
                     await navigator.clipboard.write([new ClipboardItem({ 'image/png': res.blob })]);
@@ -2316,9 +2322,10 @@
                     setTimeout(() => { e.target.textContent = 'Copy'; }, 1200);
                 } catch (_) { openUrlInNewTab(res.url); }
             };
-            card.querySelector('.ig-sf-jump').onclick = () => {
+            card.querySelector('.ig-sf-jump').onclick = (e) => {
                 if (video) video.currentTime = res.time;
-                backdrop.remove();
+                e.target.textContent = 'Jumped!';
+                setTimeout(() => { e.target.textContent = 'Jump'; }, 900);
             };
             grid.appendChild(card);
         });
@@ -3171,8 +3178,8 @@
                 e.preventDefault();
                 const vid = seekbar._igVideo;
                 if (!vid || !Number.isFinite(vid.duration)) return;
-                const tIn = typeof seekbar._igRangeIn === 'number' ? seekbar._igRangeIn : Math.max(0, vid.currentTime - 1.5);
-                const tOut = typeof seekbar._igRangeOut === 'number' ? seekbar._igRangeOut : Math.min(vid.duration, vid.currentTime + 1.5);
+                const tIn = typeof seekbar._igRangeIn === 'number' ? seekbar._igRangeIn : Math.max(0, vid.currentTime - 2.5);
+                const tOut = typeof seekbar._igRangeOut === 'number' ? seekbar._igRangeOut : Math.min(vid.duration, vid.currentTime + 2.5);
                 findSharpestFrames(vid, tIn, tOut, e.currentTarget, false);
             });
             seekbar.querySelector('.ig-clean-sb-sharp-full').addEventListener('click', (e) => {
