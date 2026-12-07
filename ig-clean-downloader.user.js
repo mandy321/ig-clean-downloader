@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         IG Clean Downloader (HQ Media, Thumbnails, Avatars & Picker)
 // @namespace    https://github.com/mandy321/ig-clean-downloader
-// @version      1.8.1
+// @version      1.8.2
 // @author       mandy321
 // @license      MIT
 // @description  Download & preview Instagram's highest-quality Photos, Reels, Carousels, Stories, Highlights, Thumbnails, Short Clips & Sharpest/Exact Video Frames — plus Tab-Audio Guard, Clean Feed, Profile Bulk Grid, DM Media & Visual Picker, with zero ads or tracking.
@@ -2638,7 +2638,7 @@
     ];
 
     function loadFeaturePrefs() {
-        const defaults = {};
+        const defaults = { sharpestWindowSec: 5 };
         for (const p of FEATURE_PREFS) defaults[p.key] = p.defaultVal;
         try {
             let raw = null;
@@ -2649,6 +2649,9 @@
             if (parsed && typeof parsed === 'object') {
                 for (const p of FEATURE_PREFS) {
                     if (typeof parsed[p.key] === 'boolean') defaults[p.key] = parsed[p.key];
+                }
+                if (typeof parsed.sharpestWindowSec === 'number' && parsed.sharpestWindowSec >= 1) {
+                    defaults.sharpestWindowSec = Math.min(60, Math.round(parsed.sharpestWindowSec));
                 }
             }
         } catch (_) {}
@@ -2988,14 +2991,39 @@
         });
 
         const draftFeatures = { ...featurePrefs };
-        const featHeader = document.createElement('div');
-        featHeader.style.cssText = 'font-size:12px;font-weight:700;opacity:0.75;padding:10px 14px 4px;text-transform:uppercase;letter-spacing:0.5px;';
-        featHeader.textContent = 'Playback, Audio & Feed Features';
-        modal.appendChild(featHeader);
+        const tabBar = document.createElement('div');
+        tabBar.style.cssText = 'display:flex;gap:6px;padding:8px 14px 4px;border-bottom:1px solid rgba(255,255,255,0.1);';
+        const tabFeatBtn = document.createElement('button');
+        tabFeatBtn.type = 'button';
+        tabFeatBtn.className = 'ig-clean-modal-btn primary';
+        tabFeatBtn.textContent = 'Features & Audio';
+        const tabIconBtn = document.createElement('button');
+        tabIconBtn.type = 'button';
+        tabIconBtn.className = 'ig-clean-modal-btn';
+        tabIconBtn.textContent = 'Toolbar Icons';
+        tabBar.append(tabFeatBtn, tabIconBtn);
+        modal.insertBefore(tabBar, list);
 
         const featList = document.createElement('div');
         featList.className = 'ig-clean-settings-list';
-        featList.style.maxHeight = '210px';
+        featList.style.maxHeight = '320px';
+
+        // Custom Sharpest Frame Window (seconds)
+        const winRow = document.createElement('div');
+        winRow.className = 'ig-clean-settings-row';
+        winRow.style.justifyContent = 'space-between';
+        winRow.innerHTML = `
+            <div class="ig-clean-settings-text">
+                <div class="ig-clean-settings-title">✨ Sharpest Frame Auto-Scan Window</div>
+                <div class="ig-clean-settings-note">Seconds around playhead when [ / ] are not set (1–60s)</div>
+            </div>
+            <input type="number" min="1" max="60" value="${draftFeatures.sharpestWindowSec || 5}" style="width:60px;padding:4px 6px;border-radius:6px;border:1px solid rgba(255,255,255,0.2);background:rgba(0,0,0,0.3);color:inherit;text-align:center;" />
+        `;
+        winRow.querySelector('input').addEventListener('change', (e) => {
+            draftFeatures.sharpestWindowSec = Math.max(1, Math.min(60, parseInt(e.target.value, 10) || 5));
+        });
+        featList.appendChild(winRow);
+
         FEATURE_PREFS.forEach(fp => {
             const row = document.createElement('label');
             row.className = 'ig-clean-settings-row';
@@ -3012,6 +3040,20 @@
             featList.appendChild(row);
         });
         modal.appendChild(featList);
+
+        list.style.display = 'none';
+        tabFeatBtn.onclick = () => {
+            featList.style.display = '';
+            list.style.display = 'none';
+            tabFeatBtn.classList.add('primary');
+            tabIconBtn.classList.remove('primary');
+        };
+        tabIconBtn.onclick = () => {
+            featList.style.display = 'none';
+            list.style.display = '';
+            tabIconBtn.classList.add('primary');
+            tabFeatBtn.classList.remove('primary');
+        };
 
         const cancelBtn = document.createElement('button');
         cancelBtn.type = 'button';
@@ -3178,8 +3220,9 @@
                 e.preventDefault();
                 const vid = seekbar._igVideo;
                 if (!vid || !Number.isFinite(vid.duration)) return;
-                const tIn = typeof seekbar._igRangeIn === 'number' ? seekbar._igRangeIn : Math.max(0, vid.currentTime - 2.5);
-                const tOut = typeof seekbar._igRangeOut === 'number' ? seekbar._igRangeOut : Math.min(vid.duration, vid.currentTime + 2.5);
+                const halfWin = Math.max(1, Math.min(60, Number(featurePrefs.sharpestWindowSec) || 5)) / 2;
+                const tIn = typeof seekbar._igRangeIn === 'number' ? seekbar._igRangeIn : Math.max(0, vid.currentTime - halfWin);
+                const tOut = typeof seekbar._igRangeOut === 'number' ? seekbar._igRangeOut : Math.min(vid.duration, vid.currentTime + halfWin);
                 findSharpestFrames(vid, tIn, tOut, e.currentTarget, false);
             });
             seekbar.querySelector('.ig-clean-sb-sharp-full').addEventListener('click', (e) => {
