@@ -23,8 +23,9 @@ Most Instagram downloaders are either **ad-filled websites** that force you to p
 - **Untransformed Originals:** Automatically picks the highest `width × height` source (avoiding `stp`-resized thumbnails, with highest-bandwidth DASH fallback).
 - **Zero External Servers:** Nothing leaves your browser. No logins, no cookies sent anywhere, no ads.
 - **Frosted-Glass UI:** Blends into Instagram's dark & light layouts without cluttering your feed.
-- **Exact Frame Capture + Built-In Seekbar:** Scrub any Reel, Video Post, or Story frame-by-frame (`±0.04s`) and save or preview the exact moment as a lossless `.png`.
-- **Visual Carousel & Story Picker:** Preview every slide and video thumbnail in a clean grid before downloading one, several, or all.
+- **Exact Frame Capture + Sharpest Frame Finder (`✨` / `✨Full`):** Scrub any Reel, Video Post, or Story frame-by-frame (`±0.04s`), or auto-scan a 5s/custom range (or the entire video) to find, compare, and save up to 30 sharpest frames as lossless `.png`.
+- **Tab-Audio Guard & Clean Feed (`⚙`):** Keep Instagram audio playing when switching tabs, always start unmuted, export `.webm` short clips (`🎬`), and optionally hide Sponsored/Suggested posts & feed Reels.
+- **Visual Carousel, Profile Bulk & DM Picker:** Preview every slide and video thumbnail in a clean grid before downloading one, several, or all.
 
 <!--
 📸 TIP: Add 2–3 screenshots or a short GIF here (e.g., in an `assets/` folder) to boost stars & installs:
