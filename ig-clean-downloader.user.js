@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         IG Clean Downloader (HQ Media, Thumbnails, Avatars & Picker)
 // @namespace    https://github.com/mandy321/ig-clean-downloader
-// @version      1.8.7
+// @version      1.8.8
 // @author       mandy321
 // @license      MIT
 // @description  Download & preview Instagram's highest-quality Photos, Reels, Carousels, Stories, Highlights, Thumbnails, Short Clips & Sharpest/Exact Video Frames — plus Tab-Audio Guard, Clean Feed, Profile Bulk Grid, DM Media & Visual Picker, with zero ads or tracking.
@@ -2135,7 +2135,8 @@
         const data = ctx.getImageData(0, 0, w, h).data;
         const gray = new Float32Array(w * h);
         let lumSum = 0;
-        let skinPixels = 0;
+        let skinScore = 0;
+        const midYStart = Math.floor(h * 0.25);
         for (let i = 0, p = 0; i < data.length; i += 4, p++) {
             const r = data[i], g = data[i + 1], b = data[i + 2];
             const lum = 0.299 * r + 0.587 * g + 0.114 * b;
@@ -2144,7 +2145,10 @@
             if (useSkinBoost && lum > 40) {
                 const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
                 const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
-                if (cb >= 77 && cb <= 127 && cr >= 133 && cr <= 173) skinPixels++;
+                if (cb >= 77 && cb <= 127 && cr >= 133 && cr <= 173) {
+                    const y = Math.floor(p / w);
+                    skinScore += (y >= midYStart ? 1.5 : 1.0);
+                }
             }
         }
         const meanLum = lumSum / (w * h);
@@ -2164,7 +2168,7 @@
         const variance = (lapSqSum / count) - (meanLap * meanLap);
         if (!useSkinBoost) return variance;
         if (variance < 15) return 0; // Skip very blurry frames
-        const skinRatio = skinPixels / (w * h);
+        const skinRatio = skinScore / (w * h);
         return (skinRatio * 100000) + Math.min(variance, 999);
     }
 
