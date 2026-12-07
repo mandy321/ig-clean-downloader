@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         IG Clean Downloader (HQ Media, Thumbnails, Avatars & Picker)
 // @namespace    https://github.com/mandy321/ig-clean-downloader
-// @version      1.6.1
+// @version      1.6.2
 // @author       mandy321
 // @license      MIT
 // @description  Download or preview in a new tab the highest-quality Instagram posts, carousels, reels, stories, highlights, video thumbnails, and HD profile pictures, with thumbnail picker modal, story tagged profiles, and native video controls.
@@ -18,6 +18,7 @@
 // @grant        GM_xmlhttpRequest
 // @grant        GM_getValue
 // @grant        GM_setValue
+// @grant        GM_registerMenuCommand
 // @grant        unsafeWindow
 // @connect      cdninstagram.com
 // @connect      fbcdn.net
@@ -2251,6 +2252,166 @@
     const SVG_FRAME_EYE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="2.5"/><path d="M7 12s2-3.5 5-3.5 5 3.5 5 3.5-2 3.5-5 3.5-5-3.5-5-3.5Z"/></svg>';
     const SVG_ALL = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 13v8l-4-4"/><path d="m12 21 4-4"/><path d="M4.4 15.3A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.4 8.3"/></svg>';
     const SVG_AT = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg>';
+    const SVG_GEAR = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>';
+
+    const ICON_PREFS_KEY = 'ig_clean_visible_icons';
+    const ICON_PREFS = [
+        { key: 'media', cls: 'ig-clean-dl-btn', label: 'Download Highest Quality', svg: SVG_DL, note: 'Posts, Reels & Stories' },
+        { key: 'newtab', cls: 'ig-clean-tab-btn', label: 'Open in New Tab', svg: SVG_TAB, note: 'Posts, Reels & Stories' },
+        { key: 'tagged', cls: 'ig-clean-at-btn', label: 'Tagged Profiles in Story', svg: SVG_AT, note: 'Stories only' },
+        { key: 'all', cls: 'ig-clean-all-btn', label: 'Media & Thumbnail Picker', svg: SVG_ALL, note: 'All media' },
+        { key: 'thumb', cls: 'ig-clean-th-btn', label: 'Download Video Thumbnail', svg: SVG_TH, note: 'Videos only' },
+        { key: 'thumb_newtab', cls: 'ig-clean-eye-btn', label: 'Preview Video Thumbnail', svg: SVG_EYE, note: 'Videos only' },
+        { key: 'frame', cls: 'ig-clean-frame-btn', label: 'Capture Video Frame (PNG)', svg: SVG_FRAME, note: 'Videos only' },
+        { key: 'frame_newtab', cls: 'ig-clean-frame-eye-btn', label: 'Preview Video Frame', svg: SVG_FRAME_EYE, note: 'Videos only' },
+        { key: 'settings', cls: 'ig-clean-settings-btn', label: 'Toolbar Settings Icon', svg: SVG_GEAR, note: 'Also in extension menu' },
+        { key: 'seekbar', cls: 'ig-clean-seekbar', label: 'Video Seekbar & Frame Stepper', svg: '', note: 'Bottom video controls' }
+    ];
+
+    function loadIconPrefs() {
+        const defaults = {};
+        for (const p of ICON_PREFS) defaults[p.key] = true;
+        try {
+            let raw = null;
+            if (typeof GM_getValue === 'function') {
+                raw = GM_getValue(ICON_PREFS_KEY, null);
+            } else if (typeof localStorage !== 'undefined') {
+                raw = localStorage.getItem(ICON_PREFS_KEY);
+            }
+            if (!raw) return defaults;
+            const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+            if (parsed && typeof parsed === 'object') {
+                for (const p of ICON_PREFS) {
+                    if (typeof parsed[p.key] === 'boolean') defaults[p.key] = parsed[p.key];
+                }
+            }
+        } catch (_) {}
+        return defaults;
+    }
+
+    let iconPrefs = loadIconPrefs();
+
+    function isIconEnabled(key) {
+        return iconPrefs[key] !== false;
+    }
+
+    function saveIconPrefs(nextPrefs) {
+        iconPrefs = { ...nextPrefs };
+        try {
+            const serialized = JSON.stringify(iconPrefs);
+            if (typeof GM_setValue === 'function') {
+                GM_setValue(ICON_PREFS_KEY, serialized);
+            } else if (typeof localStorage !== 'undefined') {
+                localStorage.setItem(ICON_PREFS_KEY, serialized);
+            }
+        } catch (_) {}
+    }
+
+    function refreshAllToolbars() {
+        document.querySelectorAll('[data-ig-clean-attached]').forEach(container => {
+            const bar = container.querySelector(':scope > .ig-clean-bar');
+            const isStory = Boolean(bar?.classList.contains('ig-clean-story'));
+            injectButtons(container, isStory);
+        });
+        scanAndAttach();
+    }
+
+    function showIconSettingsModal() {
+        closeModals();
+        const backdrop = document.createElement('div');
+        backdrop.className = 'ig-clean-modal-backdrop';
+        backdrop.addEventListener('click', (e) => {
+            if (e.target === backdrop) closeModals();
+        });
+
+        const modal = document.createElement('div');
+        modal.className = 'ig-clean-modal ig-clean-modal-sm';
+
+        const header = document.createElement('div');
+        header.className = 'ig-clean-modal-header';
+        header.textContent = 'Customize Toolbar Icons';
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'ig-clean-modal-close';
+        closeBtn.textContent = '✕';
+        closeBtn.addEventListener('click', closeModals);
+        header.appendChild(closeBtn);
+        modal.appendChild(header);
+
+        const list = document.createElement('div');
+        list.className = 'ig-clean-settings-list';
+
+        const draft = { ...iconPrefs };
+        const checkboxes = new Map();
+
+        for (const item of ICON_PREFS) {
+            const row = document.createElement('label');
+            row.className = 'ig-clean-settings-row';
+
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.checked = draft[item.key] !== false;
+            cb.addEventListener('change', () => {
+                draft[item.key] = cb.checked;
+            });
+            checkboxes.set(item.key, cb);
+
+            const iconBox = document.createElement('span');
+            iconBox.className = 'ig-clean-settings-icon';
+            iconBox.innerHTML = item.svg || '<span style="font-size:12px;font-weight:700;">▶</span>';
+
+            const textWrap = document.createElement('span');
+            textWrap.className = 'ig-clean-settings-text';
+            const titleEl = document.createElement('span');
+            titleEl.className = 'ig-clean-settings-title';
+            titleEl.textContent = item.label;
+            const noteEl = document.createElement('span');
+            noteEl.className = 'ig-clean-settings-note';
+            noteEl.textContent = item.note;
+            textWrap.append(titleEl, noteEl);
+
+            row.append(cb, iconBox, textWrap);
+            list.appendChild(row);
+        }
+        modal.appendChild(list);
+
+        const footer = document.createElement('div');
+        footer.className = 'ig-clean-modal-actions';
+
+        const resetBtn = document.createElement('button');
+        resetBtn.type = 'button';
+        resetBtn.className = 'ig-clean-modal-btn';
+        resetBtn.textContent = 'Reset All';
+        resetBtn.style.marginRight = 'auto';
+        resetBtn.addEventListener('click', () => {
+            for (const p of ICON_PREFS) {
+                draft[p.key] = true;
+                const cb = checkboxes.get(p.key);
+                if (cb) cb.checked = true;
+            }
+        });
+
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'ig-clean-modal-btn';
+        cancelBtn.textContent = 'Cancel';
+        cancelBtn.addEventListener('click', closeModals);
+
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.className = 'ig-clean-modal-btn primary';
+        saveBtn.textContent = 'Save';
+        saveBtn.addEventListener('click', () => {
+            saveIconPrefs(draft);
+            refreshAllToolbars();
+            closeModals();
+        });
+
+        footer.append(resetBtn, cancelBtn, saveBtn);
+        modal.appendChild(footer);
+        backdrop.appendChild(modal);
+        document.body.appendChild(backdrop);
+    }
 
     function makeBtn(svg, title, cls, onClick) {
         const btn = document.createElement('button');
@@ -2298,8 +2459,12 @@
 
     function syncVideoSeekbar(container, isStory = false) {
         if (!container) return;
-        const video = findActiveVideo(container);
         let seekbar = container.querySelector(':scope > .ig-clean-seekbar');
+        if (!isIconEnabled('seekbar')) {
+            seekbar?.remove();
+            return;
+        }
+        const video = findActiveVideo(container);
 
         if (!video) {
             seekbar?.remove();
@@ -2396,10 +2561,12 @@
         if (timeEl) timeEl.textContent = `${formatSeekTime(cur)} / ${formatSeekTime(dur)}`;
 
         // Position seekbar cleanly over the video's media pane (handles split-pane modals & Reels)
+        // Leave room on the right for Instagram's native bottom-right mute button on feed/modal/reel videos
         const cRect = container.getBoundingClientRect();
         const vRect = video.getBoundingClientRect();
         const leftOffset = Math.max(12, Math.round(vRect.left - cRect.left + 12));
-        const rightOffset = Math.max(12, Math.round(cRect.right - vRect.right + 12));
+        const rightPad = isStory ? 12 : 56;
+        const rightOffset = Math.max(rightPad, Math.round(cRect.right - vRect.right + rightPad));
         const bottomOffset = isStory ? 68 : Math.max(12, Math.round(cRect.bottom - vRect.bottom + 12));
         seekbar.style.left = `${leftOffset}px`;
         seekbar.style.right = `${rightOffset}px`;
@@ -2423,36 +2590,28 @@
 
             bar = document.createElement('div');
             bar.className = `ig-clean-bar${isStory ? ' ig-clean-story' : ''}`;
-            bar.appendChild(makeBtn(SVG_DL, 'Download Highest Quality', 'ig-clean-dl-btn', (b) => handleAction(container, 'media', b)));
-            bar.appendChild(makeBtn(SVG_TAB, 'Open Highest Quality in New Tab', 'ig-clean-tab-btn', (b) => handleAction(container, 'newtab', b)));
-
-            if (isStory) {
-                bar.appendChild(makeBtn(SVG_AT, 'Tagged Profiles in Story', 'ig-clean-at-btn', (b) => handleAction(container, 'tagged', b)));
-            }
-
             container.appendChild(bar);
         }
 
-        if (!bar.querySelector('.ig-clean-all-btn')) {
-            bar.appendChild(makeBtn(SVG_ALL, isStory ? 'Open Story / Highlight Picker' : 'Open Visual Media & Thumbnail Picker', 'ig-clean-all-btn', (b) => handleAction(container, 'all', b)));
-        }
+        const hasVideo = Boolean(container.querySelector('video'));
+        const buttonSpecs = [
+            { key: 'media', show: true, svg: SVG_DL, title: 'Download Highest Quality', cls: 'ig-clean-dl-btn', action: (b) => handleAction(container, 'media', b) },
+            { key: 'newtab', show: true, svg: SVG_TAB, title: 'Open Highest Quality in New Tab', cls: 'ig-clean-tab-btn', action: (b) => handleAction(container, 'newtab', b) },
+            { key: 'tagged', show: isStory, svg: SVG_AT, title: 'Tagged Profiles in Story', cls: 'ig-clean-at-btn', action: (b) => handleAction(container, 'tagged', b) },
+            { key: 'all', show: true, svg: SVG_ALL, title: isStory ? 'Open Story / Highlight Picker' : 'Open Visual Media & Thumbnail Picker', cls: 'ig-clean-all-btn', action: (b) => handleAction(container, 'all', b) },
+            { key: 'thumb', show: hasVideo, svg: SVG_TH, title: 'Download Thumbnail', cls: 'ig-clean-th-btn', action: (b) => handleAction(container, 'thumb', b) },
+            { key: 'thumb_newtab', show: hasVideo, svg: SVG_EYE, title: 'Preview Thumbnail in New Tab', cls: 'ig-clean-eye-btn', action: (b) => handleAction(container, 'thumb_newtab', b) },
+            { key: 'frame', show: hasVideo, svg: SVG_FRAME, title: 'Capture Current Video Frame (PNG)', cls: 'ig-clean-frame-btn', action: (b) => handleAction(container, 'frame', b) },
+            { key: 'frame_newtab', show: hasVideo, svg: SVG_FRAME_EYE, title: 'Preview Current Video Frame in New Tab', cls: 'ig-clean-frame-eye-btn', action: (b) => handleAction(container, 'frame_newtab', b) },
+            { key: 'settings', show: true, svg: SVG_GEAR, title: 'Customize Toolbar Icons', cls: 'ig-clean-settings-btn', action: () => showIconSettingsModal() }
+        ].filter(spec => spec.show && isIconEnabled(spec.key));
 
-        if (container.querySelector('video')) {
-            if (!bar.querySelector('.ig-clean-th-btn')) {
-                bar.appendChild(makeBtn(SVG_TH, 'Download Thumbnail', 'ig-clean-th-btn', (b) => handleAction(container, 'thumb', b)));
-            }
-            if (!bar.querySelector('.ig-clean-eye-btn')) {
-                bar.appendChild(makeBtn(SVG_EYE, 'Preview Thumbnail in New Tab', 'ig-clean-eye-btn', (b) => handleAction(container, 'thumb_newtab', b)));
-            }
-            if (!bar.querySelector('.ig-clean-frame-btn')) {
-                bar.appendChild(makeBtn(SVG_FRAME, 'Capture Current Video Frame (PNG)', 'ig-clean-frame-btn', (b) => handleAction(container, 'frame', b)));
-            }
-            if (!bar.querySelector('.ig-clean-frame-eye-btn')) {
-                bar.appendChild(makeBtn(SVG_FRAME_EYE, 'Preview Current Video Frame in New Tab', 'ig-clean-frame-eye-btn', (b) => handleAction(container, 'frame_newtab', b)));
-            }
-        } else {
-            bar.querySelectorAll('.ig-clean-th-btn, .ig-clean-eye-btn, .ig-clean-frame-btn, .ig-clean-frame-eye-btn').forEach(b => b.remove());
+        const keySig = buttonSpecs.map(s => s.key).join(',');
+        if (bar.dataset.igKeySig !== keySig) {
+            bar.dataset.igKeySig = keySig;
+            bar.replaceChildren(...buttonSpecs.map(s => makeBtn(s.svg, s.title, s.cls, s.action)));
         }
+        bar.style.display = buttonSpecs.length > 0 ? '' : 'none';
 
         if (!isStory) {
             const cRect = container.getBoundingClientRect();
@@ -2720,7 +2879,7 @@
             }
             .ig-clean-sb-range {
                 flex: 1;
-                min-width: 60px;
+                min-width: 40px;
                 height: 4px;
                 accent-color: #fff;
                 cursor: pointer;
@@ -2915,7 +3074,65 @@
                 font-size: 13px;
                 padding: 8px 0;
             }
+            .ig-clean-settings-list {
+                padding: 10px 14px;
+                max-height: 60vh;
+                overflow-y: auto;
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+            }
+            .ig-clean-settings-row {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 7px 10px;
+                border-radius: 8px;
+                background: #22242a;
+                cursor: pointer;
+                user-select: none;
+                transition: background 0.15s ease;
+            }
+            .ig-clean-settings-row:hover {
+                background: #2b2e36;
+            }
+            .ig-clean-settings-row input[type="checkbox"] {
+                width: 16px;
+                height: 16px;
+                accent-color: #0095f6;
+                cursor: pointer;
+                flex-shrink: 0;
+            }
+            .ig-clean-settings-icon {
+                width: 24px;
+                height: 24px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                color: #fff;
+                opacity: 0.9;
+                flex-shrink: 0;
+            }
+            .ig-clean-settings-text {
+                display: flex;
+                flex-direction: column;
+                gap: 1px;
+                min-width: 0;
+            }
+            .ig-clean-settings-title {
+                font-size: 13px;
+                color: #f2f2f2;
+                font-weight: 500;
+            }
+            .ig-clean-settings-note {
+                font-size: 11px;
+                color: #9aa0a6;
+            }
         `);
+
+        if (typeof GM_registerMenuCommand === 'function') {
+            GM_registerMenuCommand('Customize Toolbar Icons', showIconSettingsModal);
+        }
 
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') closeModals();
