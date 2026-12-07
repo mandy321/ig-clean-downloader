@@ -4,7 +4,7 @@
 // @version      1.7.1
 // @author       mandy321
 // @license      MIT
-// @description  Download or preview in a new tab the highest-quality Instagram posts, carousels, reels, stories, highlights, video thumbnails, and HD profile pictures, with thumbnail picker modal, story tagged profiles, and native video controls.
+// @description  Download & preview Instagram's highest-quality Photos, Reels, Carousels, Stories, Highlights, Thumbnails, Short Clips & Sharpest/Exact Video Frames — plus Tab-Audio Guard, Clean Feed, Profile Bulk Grid, DM Media & Visual Picker, with zero ads or tracking.
 // @icon         https://www.google.com/s2/favicons?domain=www.instagram.com&sz=32
 // @homepageURL  https://github.com/mandy321/ig-clean-downloader
 // @supportURL   https://github.com/mandy321/ig-clean-downloader/issues
