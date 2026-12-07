@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         IG Clean Downloader (HQ Media, Thumbnails, Avatars & Picker)
 // @namespace    https://github.com/mandy321/ig-clean-downloader
-// @version      1.8.13
+// @version      1.8.14
 // @author       mandy321
 // @license      MIT
 // @description  Download & preview Instagram's highest-quality Photos, Reels, Carousels, Stories, Highlights, Thumbnails, Short Clips & Sharpest/Exact Video Frames — plus Tab-Audio Guard, Clean Feed, Profile Bulk Grid, DM Media & Visual Picker, with zero ads or tracking.
@@ -2157,7 +2157,7 @@
             }
         }
         const meanLum = lumSum / (w * h);
-        if (meanLum < 10) return returnDetails ? { score: 0, faceScore: 0 } : 0; // Skip near-black transition frames
+        if (meanLum < 10) return returnDetails ? { score: 0, faceScore: 0, pureSharp: 0 } : 0; // Skip near-black transition frames
         let lapSum = 0, lapSqSum = 0, count = 0;
         for (let y = 1; y < h - 1; y++) {
             for (let x = 1; x < w - 1; x++) {
@@ -2168,15 +2168,15 @@
                 count++;
             }
         }
-        if (!count) return returnDetails ? { score: 0, faceScore: 0 } : 0;
+        if (!count) return returnDetails ? { score: 0, faceScore: 0, pureSharp: 0 } : 0;
         const meanLap = lapSum / count;
         const variance = (lapSqSum / count) - (meanLap * meanLap);
-        if (!useSkinBoost) return returnDetails ? { score: variance, faceScore: 0 } : variance;
+        if (!useSkinBoost) return returnDetails ? { score: variance, faceScore: 0, pureSharp: variance } : variance;
         const skinRatio = skinScore / (w * h);
         const faceRatio = facePixels / (w * h);
         const score = variance < 40 ? (skinRatio * 100) + variance * 0.01 : (skinRatio * 100000) + Math.min(variance, 999);
         const faceScore = variance < 40 ? (faceRatio * 100) + variance * 0.01 : (faceRatio * 100000) + Math.min(variance, 999);
-        return returnDetails ? { score, faceScore } : score;
+        return returnDetails ? { score, faceScore, pureSharp: variance } : score;
     }
 
     function openCompareModal(items, onBack = null) {
@@ -2264,7 +2264,7 @@
                 await seekTo(t);
                 ctx.drawImage(video, 0, 0, w, h);
                 const det = computeLaplacianSharpness(ctx, w, h, useSkinBoost, true);
-                scored.push({ time: t, score: det.score, faceScore: det.faceScore });
+                scored.push({ time: t, score: det.score, faceScore: det.faceScore, pureSharp: det.pureSharp });
             }
             scored.sort((a, b) => b.score - a.score);
             const top = [];
@@ -2275,11 +2275,17 @@
             if (!top.length && scored.length) top.push(scored[0]);
 
             const faceTop = [];
+            const pureTop = [];
             if (useSkinBoost) {
                 const faceSorted = [...scored].sort((a, b) => b.faceScore - a.faceScore);
                 for (const s of faceSorted) {
                     if (faceTop.every(x => Math.abs(x.time - s.time) >= minGap)) faceTop.push(s);
                     if (faceTop.length >= 24) break;
+                }
+                const pureSorted = [...scored].sort((a, b) => b.pureSharp - a.pureSharp);
+                for (const s of pureSorted) {
+                    if (pureTop.every(x => Math.abs(x.time - s.time) >= minGap)) pureTop.push(s);
+                    if (pureTop.length >= 30) break;
                 }
             }
 
@@ -2322,9 +2328,14 @@
                 const ent = await buildEntry(item, 'face');
                 if (ent) faceResults.push(ent);
             }
+            const pureResults = [];
+            for (const item of pureTop) {
+                const ent = await buildEntry(item, 'clarity');
+                if (ent) pureResults.push(ent);
+            }
             if (results.length) {
                 video.currentTime = results[0].time;
-                openSharpestFramesModal(results, video, faceResults);
+                openSharpestFramesModal(results, video, faceResults, pureResults);
             } else {
                 video.currentTime = origTime;
             }
@@ -2336,7 +2347,7 @@
         }
     }
 
-    function openSharpestFramesModal(results, video, faceResults = []) {
+    function openSharpestFramesModal(results, video, faceResults = [], pureResults = []) {
         closeModals();
         const pageSize = 12;
         let activeList = results;
@@ -2350,10 +2361,11 @@
                     <span>✨ Best Frames (${results.length} found)</span>
                     <button type="button" class="ig-clean-modal-close" aria-label="Close">&times;</button>
                 </div>
-                ${faceResults && faceResults.length ? `
-                <div style="display:flex;gap:6px;padding:8px 14px 0;border-bottom:1px solid rgba(255,255,255,0.1);">
+                ${(faceResults?.length || pureResults?.length) ? `
+                <div style="display:flex;gap:6px;padding:8px 14px 0;border-bottom:1px solid rgba(255,255,255,0.1);flex-wrap:wrap;">
                     <button type="button" class="ig-clean-modal-btn primary ig-sf-tab-focus">🎯 Focus (${results.length})</button>
-                    <button type="button" class="ig-clean-modal-btn ig-sf-tab-face">😊 Face Closeups (${faceResults.length})</button>
+                    ${faceResults?.length ? `<button type="button" class="ig-clean-modal-btn ig-sf-tab-face">😊 Face Closeups (${faceResults.length})</button>` : ''}
+                    ${pureResults?.length ? `<button type="button" class="ig-clean-modal-btn ig-sf-tab-pure">💎 Pure Sharpest (${pureResults.length})</button>` : ''}
                 </div>` : ''}
                 <div style="display:flex;gap:8px;padding:10px 14px 0;justify-content:space-between;align-items:center;flex-wrap:wrap;">
                     <div class="ig-sf-pager" style="display:flex;gap:6px;align-items:center;font-size:12px;">
@@ -2411,24 +2423,21 @@
             if (lbl) lbl.textContent = `Page ${page + 1} / ${totalPages}`;
         };
         renderPage();
-        backdrop.querySelector('.ig-sf-tab-focus')?.addEventListener('click', (e) => {
-            activeList = results; page = 0;
-            e.currentTarget.classList.add('primary');
-            backdrop.querySelector('.ig-sf-tab-face')?.classList.remove('primary');
+        const setActiveTab = (btn, list) => {
+            activeList = list; page = 0;
+            backdrop.querySelectorAll('.ig-sf-tab-focus, .ig-sf-tab-face, .ig-sf-tab-pure').forEach(b => b.classList.remove('primary'));
+            btn.classList.add('primary');
             renderPage();
-        });
-        backdrop.querySelector('.ig-sf-tab-face')?.addEventListener('click', (e) => {
-            activeList = faceResults; page = 0;
-            e.currentTarget.classList.add('primary');
-            backdrop.querySelector('.ig-sf-tab-focus')?.classList.remove('primary');
-            renderPage();
-        });
+        };
+        backdrop.querySelector('.ig-sf-tab-focus')?.addEventListener('click', (e) => setActiveTab(e.currentTarget, results));
+        backdrop.querySelector('.ig-sf-tab-face')?.addEventListener('click', (e) => setActiveTab(e.currentTarget, faceResults));
+        backdrop.querySelector('.ig-sf-tab-pure')?.addEventListener('click', (e) => setActiveTab(e.currentTarget, pureResults));
         backdrop.querySelector('.ig-sf-prev')?.addEventListener('click', () => { if (page > 0) { page--; renderPage(); } });
         backdrop.querySelector('.ig-sf-next')?.addEventListener('click', () => { if (page < getTotalPages() - 1) { page++; renderPage(); } });
         const cmpBtn = backdrop.querySelector('.ig-sharp-compare');
         if (cmpBtn) cmpBtn.onclick = () => {
             const checked = [...grid.querySelectorAll('.ig-sf-chk:checked')].map(c => activeList[parseInt(c.dataset.idx, 10)]).filter(Boolean);
-            openCompareModal(checked.length >= 2 ? checked : activeList, () => openSharpestFramesModal(results, video, faceResults));
+            openCompareModal(checked.length >= 2 ? checked : activeList, () => openSharpestFramesModal(results, video, faceResults, pureResults));
         };
         backdrop.querySelector('.ig-clean-modal-close').onclick = () => backdrop.remove();
         backdrop.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.remove(); });
