@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         IG Clean Downloader (HQ Media, Thumbnails, Avatars & Picker)
 // @namespace    https://github.com/mandy321/ig-clean-downloader
-// @version      1.7.1
+// @version      1.8.0
 // @author       mandy321
 // @license      MIT
 // @description  Download & preview Instagram's highest-quality Photos, Reels, Carousels, Stories, Highlights, Thumbnails, Short Clips & Sharpest/Exact Video Frames — plus Tab-Audio Guard, Clean Feed, Profile Bulk Grid, DM Media & Visual Picker, with zero ads or tracking.
