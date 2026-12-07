@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         IG Clean Downloader (HQ Media, Thumbnails, Avatars & Picker)
 // @namespace    https://github.com/mandy321/ig-clean-downloader
-// @version      1.8.6
+// @version      1.8.7
 // @author       mandy321
 // @license      MIT
 // @description  Download & preview Instagram's highest-quality Photos, Reels, Carousels, Stories, Highlights, Thumbnails, Short Clips & Sharpest/Exact Video Frames — plus Tab-Audio Guard, Clean Feed, Profile Bulk Grid, DM Media & Visual Picker, with zero ads or tracking.
@@ -2163,8 +2163,9 @@
         const meanLap = lapSum / count;
         const variance = (lapSqSum / count) - (meanLap * meanLap);
         if (!useSkinBoost) return variance;
+        if (variance < 15) return 0; // Skip very blurry frames
         const skinRatio = skinPixels / (w * h);
-        return variance * (1 + 2.5 * skinRatio);
+        return (skinRatio * 100000) + Math.min(variance, 999);
     }
 
     function openCompareModal(items, onBack = null) {
@@ -2220,12 +2221,14 @@
         const t0 = Math.max(0, Math.min(startT, endT));
         const t1 = Math.min(video.duration, Math.max(startT, endT));
         const span = Math.max(0.2, t1 - t0);
-        const steps = isFullScan
-            ? Math.min(80, Math.max(12, Math.round(span / 0.5)))
-            : Math.min(24, Math.max(6, Math.round(span / 0.12)));
+        const steps = useSkinBoost
+            ? Math.min(120, Math.max(20, Math.round(span / 0.35)))
+            : (isFullScan
+                ? Math.min(80, Math.max(12, Math.round(span / 0.5)))
+                : Math.min(24, Math.max(6, Math.round(span / 0.12))));
         const stepDt = span / steps;
-        const maxResults = isFullScan ? 30 : 12;
-        const minGap = isFullScan ? 0.5 : 0.15;
+        const maxResults = useSkinBoost ? 60 : (isFullScan ? 30 : 12);
+        const minGap = useSkinBoost ? 0.35 : (isFullScan ? 0.5 : 0.15);
 
         const w = 320;
         const h = Math.max(180, Math.round((video.videoHeight / (video.videoWidth || 1)) * w)) || 180;
@@ -2301,53 +2304,72 @@
 
     function openSharpestFramesModal(results, video) {
         closeModals();
+        const pageSize = 12;
+        let page = 0;
+        const totalPages = Math.max(1, Math.ceil(results.length / pageSize));
         const backdrop = document.createElement('div');
         backdrop.className = 'ig-clean-modal-backdrop';
         backdrop.innerHTML = `
             <div class="ig-clean-modal" style="max-width: 780px; width: 94vw;">
                 <div class="ig-clean-modal-header">
-                    <span>✨ Best & Sharpest Frames (Top ${results.length})</span>
+                    <span>✨ Best Frames (${results.length} found)</span>
                     <button type="button" class="ig-clean-modal-close" aria-label="Close">&times;</button>
                 </div>
-                <div style="display:flex;gap:8px;padding:10px 14px 0;justify-content:flex-end;">
+                <div style="display:flex;gap:8px;padding:10px 14px 0;justify-content:space-between;align-items:center;flex-wrap:wrap;">
+                    <div class="ig-sf-pager" style="display:${totalPages > 1 ? 'flex' : 'none'};gap:6px;align-items:center;font-size:12px;">
+                        <button type="button" class="ig-clean-btn-sm ig-sf-prev">‹ Prev</button>
+                        <span class="ig-sf-page-lbl">Page 1 / ${totalPages}</span>
+                        <button type="button" class="ig-clean-btn-sm ig-sf-next">Next ›</button>
+                    </div>
                     ${results.length >= 2 ? '<button type="button" class="ig-clean-btn-sm ig-sharp-compare">Compare Side-by-Side</button>' : ''}
                 </div>
-                <div class="ig-sharp-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;padding:14px;max-height:72vh;overflow:auto;"></div>
+                <div class="ig-sharp-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;padding:14px;max-height:70vh;overflow:auto;"></div>
             </div>
         `;
         const grid = backdrop.querySelector('.ig-sharp-grid');
-        results.forEach((res, idx) => {
-            const card = document.createElement('div');
-            card.style.cssText = 'background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:8px;';
-            card.innerHTML = `
-                <label style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:${idx === 0 ? '#4ade80' : '#ccc'};cursor:pointer;">
-                    <input type="checkbox" class="ig-sf-chk" data-idx="${idx}" />
-                    <span>${idx === 0 ? '🏆 #1 Sharpest' : `#${idx + 1}`} · ${res.time.toFixed(2)}s</span>
-                </label>
-                <img src="${res.url}" style="width:100%;height:200px;object-fit:contain;background:#000;border-radius:6px;" />
-                <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                    <button type="button" class="ig-clean-btn-sm ig-sf-save">Save PNG</button>
-                    <button type="button" class="ig-clean-btn-sm ig-sf-tab">New Tab</button>
-                    <button type="button" class="ig-clean-btn-sm ig-sf-copy">Copy</button>
-                    <button type="button" class="ig-clean-btn-sm ig-sf-jump">Jump</button>
-                </div>
-            `;
-            card.querySelector('.ig-sf-save').onclick = () => triggerBlobDownload(res.blob, res.filename);
-            card.querySelector('.ig-sf-tab').onclick = () => openUrlInNewTab(res.url);
-            card.querySelector('.ig-sf-copy').onclick = async (e) => {
-                try {
-                    await navigator.clipboard.write([new ClipboardItem({ 'image/png': res.blob })]);
-                    e.target.textContent = 'Copied!';
-                    setTimeout(() => { e.target.textContent = 'Copy'; }, 1200);
-                } catch (_) { openUrlInNewTab(res.url); }
-            };
-            card.querySelector('.ig-sf-jump').onclick = (e) => {
-                if (video) video.currentTime = res.time;
-                e.target.textContent = 'Jumped!';
-                setTimeout(() => { e.target.textContent = 'Jump'; }, 900);
-            };
-            grid.appendChild(card);
-        });
+        const renderPage = () => {
+            grid.innerHTML = '';
+            const start = page * pageSize;
+            const slice = results.slice(start, start + pageSize);
+            slice.forEach((res, localIdx) => {
+                const idx = start + localIdx;
+                const card = document.createElement('div');
+                card.style.cssText = 'background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:8px;';
+                card.innerHTML = `
+                    <label style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:${idx === 0 ? '#4ade80' : '#ccc'};cursor:pointer;">
+                        <input type="checkbox" class="ig-sf-chk" data-idx="${idx}" />
+                        <span>${idx === 0 ? '🏆 #1' : `#${idx + 1}`} · ${res.time.toFixed(2)}s</span>
+                    </label>
+                    <img src="${res.url}" style="width:100%;height:200px;object-fit:contain;background:#000;border-radius:6px;" />
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        <button type="button" class="ig-clean-btn-sm ig-sf-save">Save PNG</button>
+                        <button type="button" class="ig-clean-btn-sm ig-sf-tab">New Tab</button>
+                        <button type="button" class="ig-clean-btn-sm ig-sf-copy">Copy</button>
+                        <button type="button" class="ig-clean-btn-sm ig-sf-jump">Jump</button>
+                    </div>
+                `;
+                card.querySelector('.ig-sf-save').onclick = () => triggerBlobDownload(res.blob, res.filename);
+                card.querySelector('.ig-sf-tab').onclick = () => openUrlInNewTab(res.url);
+                card.querySelector('.ig-sf-copy').onclick = async (e) => {
+                    try {
+                        await navigator.clipboard.write([new ClipboardItem({ 'image/png': res.blob })]);
+                        e.target.textContent = 'Copied!';
+                        setTimeout(() => { e.target.textContent = 'Copy'; }, 1200);
+                    } catch (_) { openUrlInNewTab(res.url); }
+                };
+                card.querySelector('.ig-sf-jump').onclick = (e) => {
+                    if (video) video.currentTime = res.time;
+                    e.target.textContent = 'Jumped!';
+                    setTimeout(() => { e.target.textContent = 'Jump'; }, 900);
+                };
+                grid.appendChild(card);
+            });
+            const lbl = backdrop.querySelector('.ig-sf-page-lbl');
+            if (lbl) lbl.textContent = `Page ${page + 1} / ${totalPages}`;
+        };
+        renderPage();
+        backdrop.querySelector('.ig-sf-prev')?.addEventListener('click', () => { if (page > 0) { page--; renderPage(); } });
+        backdrop.querySelector('.ig-sf-next')?.addEventListener('click', () => { if (page < totalPages - 1) { page++; renderPage(); } });
         const cmpBtn = backdrop.querySelector('.ig-sharp-compare');
         if (cmpBtn) cmpBtn.onclick = () => {
             const checked = [...grid.querySelectorAll('.ig-sf-chk:checked')].map(c => results[parseInt(c.dataset.idx, 10)]).filter(Boolean);
