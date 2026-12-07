@@ -2131,11 +2131,12 @@
         triggerBlobDownload(blob, filename);
     }
 
-    function computeLaplacianSharpness(ctx, w, h, useSkinBoost = false) {
+    function computeLaplacianSharpness(ctx, w, h, useSkinBoost = false, returnDetails = false) {
         const data = ctx.getImageData(0, 0, w, h).data;
         const gray = new Float32Array(w * h);
         let lumSum = 0;
         let skinScore = 0;
+        let facePixels = 0;
         const midYStart = Math.floor(h * 0.25);
         for (let i = 0, p = 0; i < data.length; i += 4, p++) {
             const r = data[i], g = data[i + 1], b = data[i + 2];
@@ -2148,13 +2149,15 @@
                 if (cb >= 85 && cb <= 122 && cr >= 136 && cr <= 172) {
                     const y = Math.floor(p / w);
                     const x = p % w;
-                    const inCenterTorso = y >= midYStart && y <= h * 0.55 && x >= w * 0.25 && x <= w * 0.75;
-                    skinScore += inCenterTorso ? 2.5 : (y >= midYStart ? 1.5 : 1.0);
+                    const inCenterTorso = y >= h * 0.22 && y <= h * 0.58 && x >= w * 0.22 && x <= w * 0.78;
+                    const inLowerBody = y > h * 0.58 && y <= h * 0.95 && x >= w * 0.18 && x <= w * 0.82;
+                    skinScore += inCenterTorso ? 3.0 : (inLowerBody ? 2.2 : 0.5);
+                    if (y >= h * 0.08 && y <= h * 0.45 && x >= w * 0.25 && x <= w * 0.75) facePixels++;
                 }
             }
         }
         const meanLum = lumSum / (w * h);
-        if (meanLum < 10) return 0; // Skip near-black transition frames
+        if (meanLum < 10) return returnDetails ? { score: 0, faceScore: 0 } : 0; // Skip near-black transition frames
         let lapSum = 0, lapSqSum = 0, count = 0;
         for (let y = 1; y < h - 1; y++) {
             for (let x = 1; x < w - 1; x++) {
@@ -2165,13 +2168,15 @@
                 count++;
             }
         }
-        if (!count) return 0;
+        if (!count) return returnDetails ? { score: 0, faceScore: 0 } : 0;
         const meanLap = lapSum / count;
         const variance = (lapSqSum / count) - (meanLap * meanLap);
-        if (!useSkinBoost) return variance;
+        if (!useSkinBoost) return returnDetails ? { score: variance, faceScore: 0 } : variance;
         const skinRatio = skinScore / (w * h);
-        if (variance < 40) return (skinRatio * 100) + variance * 0.01; // Soft fallback if entire video is low-res/blurry
-        return (skinRatio * 100000) + Math.min(variance, 999);
+        const faceRatio = facePixels / (w * h);
+        const score = variance < 40 ? (skinRatio * 100) + variance * 0.01 : (skinRatio * 100000) + Math.min(variance, 999);
+        const faceScore = variance < 40 ? (faceRatio * 100) + variance * 0.01 : (faceRatio * 100000) + Math.min(variance, 999);
+        return returnDetails ? { score, faceScore } : score;
     }
 
     function openCompareModal(items, onBack = null) {
