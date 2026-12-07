@@ -64,15 +64,20 @@ Most Instagram downloaders are either **ad-filled websites** that force you to p
 
 - **1-Click Save & New-Tab Preview:**
   - Save (`↓`) or open in a new tab (`↗`) for **Posts, Carousels, Reels, Stories, Highlights, and HD Profile Pictures**.
-- **Video & Reel Playback Seekbar:**
+- **Video & Reel Playback Seekbar & Pro Tools (`⋯`):**
   - Floating frosted-glass scrubber on video Posts, Reels, and Stories with **Play/Pause** (`▶` / `❚❚`), **Frame-Step** (`‹` / `›` ±`0.04s`), smooth timeline scrubbing, and live time readout.
+  - **Best & Sharpest Frame Finder (`✨` / `✨Full`):** Set `[` and `]` range markers (or scan the entire video with `✨Full`) to automatically score frames by sharpness, then preview, copy to clipboard, compare side-by-side, or save as lossless `.png`.
+  - **Short Clip Maker (`🎬`), Playback Speed (`0.5x`–`2x`), & Picture-in-Picture (`⧉`):** Export `.webm` clips from any timeline range, adjust playback speed, or pop out videos into PiP.
   - Also supports right-click to toggle native HTML5 video controls, with automatic volume memory across videos.
-- **Exact Video Frame Capture (`📷` / `🔍`):**
-  - Freeze any video or Reel on the exact moment you want and **save** (`📷`) or **preview in a new tab** (`🔍`) at full native video resolution as a lossless `.png`.
-- **Dedicated Video Thumbnail Tools (`🖼` / `👁`):**
-  - Download or preview the highest-resolution cover thumbnail for any Video Post, Reel, or Video Story.
+- **Playback, Audio & Clean Feed Settings (`⚙`):**
+  - **Keep Audio Playing on Tab Switch:** Prevents Instagram from muting or pausing audio when you switch browser tabs.
+  - **Always Start Unmuted** & **Watch Without Pausing** modes.
+  - **Clean Feed Toggles:** Optionally hide Suggested/Sponsored posts and home-feed Reels.
+- **Profile Bulk Grid & DM Media Support:**
+  - **Profile Bulk Grid (`⬇ Bulk Grid`):** Lightweight header button to batch-open loaded profile posts in the Visual Picker with zero per-post DOM overhead.
+  - **DM Media:** 1-click download button on photos and videos inside Direct Messages.
 - **Visual Media & Thumbnail Picker (`☁️`):**
-  - Clean modal showing all slides, videos, and thumbnails with checkboxes, **Select All**, **Download Selected**, **Download All**, **Save All Videos**, and **Save All Thumbnails**.
+  - Clean modal showing all slides, videos, and thumbnails with **All / Photos / Videos** filters, **Side-by-Side Comparison**, **Audio-Only Download (`🎵`)**, **Clean Link & QR Code (`🔗`)**, **Select All**, **Download Selected**, **Download All**, **Save All Videos**, and **Save All Thumbnails**.
 - **Story Power Tools:**
   - **Tagged Profiles (`@`):** Lists accounts tagged or mentioned in the current Story/Highlight with clickable profile links.
   - **Auto-Skip "View Story" Gate:** Automatically clicks Instagram's *"View story"* prompt when opening story links.
