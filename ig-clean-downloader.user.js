@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         IG Clean Downloader (HQ Media, Thumbnails, Avatars & Picker)
 // @namespace    https://github.com/mandy321/ig-clean-downloader
-// @version      1.8.16
+// @version      1.8.17
 // @author       mandy321
 // @license      MIT
 // @description  Download & preview Instagram's highest-quality Photos, Reels, Carousels, Stories, Highlights, Thumbnails, Short Clips & Sharpest/Exact Video Frames — plus Tab-Audio Guard, Clean Feed, Profile Bulk Grid, DM Media & Visual Picker, with zero ads or tracking.
@@ -2146,7 +2146,7 @@
             if (useSkinBoost && lum > 40) {
                 const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
                 const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
-                if (cb >= 85 && cb <= 122 && cr >= 136 && cr <= 172) {
+                if (cb >= 82 && cb <= 118 && cr >= 138 && cr <= 173 && (cr - cb) >= 16) {
                     const y = Math.floor(p / w);
                     const x = p % w;
                     const inCenterTorso = y >= h * 0.22 && y <= h * 0.58 && x >= w * 0.22 && x <= w * 0.78;
@@ -2741,8 +2741,7 @@
         { key: 'watchWithoutPausing', label: 'Story / Reel Watch Without Pausing', defaultVal: false, note: 'Prevents auto-advance or blur-pause while inspecting' },
         { key: 'hideSuggestedAndAds', label: 'Clean Feed: Hide Suggested & Sponsored', defaultVal: false, note: 'Hides Suggested for you & Sponsored posts in feed' },
         { key: 'hideFeedReels', label: 'Clean Feed: Hide Reels in Home Feed', defaultVal: false, note: 'Hides Reels cards from the main home feed' },
-        { key: 'enableDmSupport', label: 'DM / Ephemeral Media Support', defaultVal: true, note: 'Adds download pill to Direct Message media' },
-        { key: 'enableProfileBulk', label: 'Profile & Highlight Bulk Downloader', defaultVal: true, note: 'Lightweight header button (zero per-post overhead)' }
+        { key: 'enableDmSupport', label: 'DM / Ephemeral Media Support', defaultVal: true, note: 'Adds download pill to Direct Message media' }
     ];
 
     function loadFeaturePrefs() {
@@ -3624,7 +3623,6 @@
 
     function scanAndAttach() {
         applyCleanFeedRules();
-        attachProfileBulkButton();
         attachDmMediaButtons();
         scanEmbeddedScripts();
         autoClickViewStoryConfirm();
