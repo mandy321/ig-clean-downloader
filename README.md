@@ -1,6 +1,6 @@
 # IG Clean Downloader
 
-**Download & preview Instagram's highest-quality Photos, Reels, Carousels, Stories, Highlights, Thumbnails & Exact Video Frames — with zero ads, zero tracking, and zero bloat.**
+**Download & preview Instagram's highest-quality Photos, Reels, Carousels, Stories, Highlights, Thumbnails, Short Clips & Sharpest/Exact Video Frames — with zero ads, zero tracking, and zero bloat.**
 
 [![Latest Release](https://img.shields.io/github/v/release/mandy321/ig-clean-downloader?style=for-the-badge&color=ff4d6d)](https://github.com/mandy321/ig-clean-downloader/releases/latest)
 [![Greasy Fork Installs](https://img.shields.io/greasyfork/dt/607739?style=for-the-badge&color=ef4444&label=Greasy%20Fork%20Installs)](https://greasyfork.org/en/scripts/607739-ig-clean-downloader-hq-media-thumbnails-avatars-picker)
