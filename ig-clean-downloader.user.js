@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         IG Clean Downloader (HQ Media, Thumbnails, Avatars & Picker)
 // @namespace    https://github.com/mandy321/ig-clean-downloader
-// @version      1.8.12
+// @version      1.8.13
 // @author       mandy321
 // @license      MIT
 // @description  Download & preview Instagram's highest-quality Photos, Reels, Carousels, Stories, Highlights, Thumbnails, Short Clips & Sharpest/Exact Video Frames — plus Tab-Audio Guard, Clean Feed, Profile Bulk Grid, DM Media & Visual Picker, with zero ads or tracking.
@@ -2258,8 +2258,8 @@
                 const t = Math.min(video.duration, t0 + i * stepDt);
                 await seekTo(t);
                 ctx.drawImage(video, 0, 0, w, h);
-                const score = computeLaplacianSharpness(ctx, w, h, useSkinBoost);
-                scored.push({ time: t, score });
+                const det = computeLaplacianSharpness(ctx, w, h, useSkinBoost, true);
+                scored.push({ time: t, score: det.score, faceScore: det.faceScore });
             }
             scored.sort((a, b) => b.score - a.score);
             const top = [];
@@ -2269,7 +2269,16 @@
             }
             if (!top.length && scored.length) top.push(scored[0]);
 
-            // Render full-res PNG blobs for the top 3 sharpest frames
+            const faceTop = [];
+            if (useSkinBoost) {
+                const faceSorted = [...scored].sort((a, b) => b.faceScore - a.faceScore);
+                for (const s of faceSorted) {
+                    if (faceTop.every(x => Math.abs(x.time - s.time) >= minGap)) faceTop.push(s);
+                    if (faceTop.length >= 24) break;
+                }
+            }
+
+            // Render full-res PNG blobs
             const fullCanvas = document.createElement('canvas');
             fullCanvas.width = video.videoWidth || 1080;
             fullCanvas.height = video.videoHeight || 1920;
@@ -2278,25 +2287,39 @@
             const uname = sanitizeFilename(getUsernameFromContainer(container, null) || 'instagram');
             const dateStr = formatDatePrefix(null, container);
             const code = sanitizeFilename(getShortcodeFromContainer(container) || 'video');
+            const blobCache = new Map();
+            const buildEntry = async (item, tag) => {
+                let cached = blobCache.get(item.time);
+                if (!cached) {
+                    await seekTo(item.time);
+                    fullCtx.drawImage(video, 0, 0, fullCanvas.width, fullCanvas.height);
+                    const blob = await new Promise(r => fullCanvas.toBlob(r, 'image/png'));
+                    if (!blob) return null;
+                    cached = { blob, url: URL.createObjectURL(blob) };
+                    blobCache.set(item.time, cached);
+                }
+                return {
+                    time: item.time,
+                    score: Math.round(item.score),
+                    blob: cached.blob,
+                    url: cached.url,
+                    filename: `${uname}_${dateStr}_${code}_${item.time.toFixed(2)}s_${tag}.png`,
+                    label: `@ ${item.time.toFixed(2)}s`
+                };
+            };
             const results = [];
             for (const item of top) {
-                await seekTo(item.time);
-                fullCtx.drawImage(video, 0, 0, fullCanvas.width, fullCanvas.height);
-                const blob = await new Promise(r => fullCanvas.toBlob(r, 'image/png'));
-                if (blob) {
-                    results.push({
-                        time: item.time,
-                        score: Math.round(item.score),
-                        blob,
-                        url: URL.createObjectURL(blob),
-                        filename: `${uname}_${dateStr}_${code}_${item.time.toFixed(2)}s_sharpest.png`,
-                        label: `@ ${item.time.toFixed(2)}s (Sharpness: ${Math.round(item.score)})`
-                    });
-                }
+                const ent = await buildEntry(item, 'sharpest');
+                if (ent) results.push(ent);
+            }
+            const faceResults = [];
+            for (const item of faceTop) {
+                const ent = await buildEntry(item, 'face');
+                if (ent) faceResults.push(ent);
             }
             if (results.length) {
                 video.currentTime = results[0].time;
-                openSharpestFramesModal(results, video);
+                openSharpestFramesModal(results, video, faceResults);
             } else {
                 video.currentTime = origTime;
             }
@@ -2308,11 +2331,12 @@
         }
     }
 
-    function openSharpestFramesModal(results, video) {
+    function openSharpestFramesModal(results, video, faceResults = []) {
         closeModals();
         const pageSize = 12;
+        let activeList = results;
         let page = 0;
-        const totalPages = Math.max(1, Math.ceil(results.length / pageSize));
+        const getTotalPages = () => Math.max(1, Math.ceil(activeList.length / pageSize));
         const backdrop = document.createElement('div');
         backdrop.className = 'ig-clean-modal-backdrop';
         backdrop.innerHTML = `
@@ -2321,10 +2345,15 @@
                     <span>✨ Best Frames (${results.length} found)</span>
                     <button type="button" class="ig-clean-modal-close" aria-label="Close">&times;</button>
                 </div>
+                ${faceResults && faceResults.length ? `
+                <div style="display:flex;gap:6px;padding:8px 14px 0;border-bottom:1px solid rgba(255,255,255,0.1);">
+                    <button type="button" class="ig-clean-modal-btn primary ig-sf-tab-focus">🎯 Focus (${results.length})</button>
+                    <button type="button" class="ig-clean-modal-btn ig-sf-tab-face">😊 Face Closeups (${faceResults.length})</button>
+                </div>` : ''}
                 <div style="display:flex;gap:8px;padding:10px 14px 0;justify-content:space-between;align-items:center;flex-wrap:wrap;">
-                    <div class="ig-sf-pager" style="display:${totalPages > 1 ? 'flex' : 'none'};gap:6px;align-items:center;font-size:12px;">
+                    <div class="ig-sf-pager" style="display:flex;gap:6px;align-items:center;font-size:12px;">
                         <button type="button" class="ig-clean-btn-sm ig-sf-prev">‹ Prev</button>
-                        <span class="ig-sf-page-lbl">Page 1 / ${totalPages}</span>
+                        <span class="ig-sf-page-lbl">Page 1 / ${getTotalPages()}</span>
                         <button type="button" class="ig-clean-btn-sm ig-sf-next">Next ›</button>
                     </div>
                     ${results.length >= 2 ? '<button type="button" class="ig-clean-btn-sm ig-sharp-compare">Compare Side-by-Side</button>' : ''}
@@ -2335,8 +2364,11 @@
         const grid = backdrop.querySelector('.ig-sharp-grid');
         const renderPage = () => {
             grid.innerHTML = '';
+            const totalPages = getTotalPages();
+            const pager = backdrop.querySelector('.ig-sf-pager');
+            if (pager) pager.style.display = totalPages > 1 ? 'flex' : 'none';
             const start = page * pageSize;
-            const slice = results.slice(start, start + pageSize);
+            const slice = activeList.slice(start, start + pageSize);
             slice.forEach((res, localIdx) => {
                 const idx = start + localIdx;
                 const card = document.createElement('div');
@@ -2374,12 +2406,24 @@
             if (lbl) lbl.textContent = `Page ${page + 1} / ${totalPages}`;
         };
         renderPage();
+        backdrop.querySelector('.ig-sf-tab-focus')?.addEventListener('click', (e) => {
+            activeList = results; page = 0;
+            e.currentTarget.classList.add('primary');
+            backdrop.querySelector('.ig-sf-tab-face')?.classList.remove('primary');
+            renderPage();
+        });
+        backdrop.querySelector('.ig-sf-tab-face')?.addEventListener('click', (e) => {
+            activeList = faceResults; page = 0;
+            e.currentTarget.classList.add('primary');
+            backdrop.querySelector('.ig-sf-tab-focus')?.classList.remove('primary');
+            renderPage();
+        });
         backdrop.querySelector('.ig-sf-prev')?.addEventListener('click', () => { if (page > 0) { page--; renderPage(); } });
-        backdrop.querySelector('.ig-sf-next')?.addEventListener('click', () => { if (page < totalPages - 1) { page++; renderPage(); } });
+        backdrop.querySelector('.ig-sf-next')?.addEventListener('click', () => { if (page < getTotalPages() - 1) { page++; renderPage(); } });
         const cmpBtn = backdrop.querySelector('.ig-sharp-compare');
         if (cmpBtn) cmpBtn.onclick = () => {
-            const checked = [...grid.querySelectorAll('.ig-sf-chk:checked')].map(c => results[parseInt(c.dataset.idx, 10)]).filter(Boolean);
-            openCompareModal(checked.length >= 2 ? checked : results, () => openSharpestFramesModal(results, video));
+            const checked = [...grid.querySelectorAll('.ig-sf-chk:checked')].map(c => activeList[parseInt(c.dataset.idx, 10)]).filter(Boolean);
+            openCompareModal(checked.length >= 2 ? checked : activeList, () => openSharpestFramesModal(results, video, faceResults));
         };
         backdrop.querySelector('.ig-clean-modal-close').onclick = () => backdrop.remove();
         backdrop.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.remove(); });
