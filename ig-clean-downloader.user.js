@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         IG Clean Downloader (HQ Media, Thumbnails, Avatars & Picker)
 // @namespace    https://github.com/mandy321/ig-clean-downloader
-// @version      1.8.3
+// @version      1.8.4
 // @author       mandy321
 // @license      MIT
 // @description  Download & preview Instagram's highest-quality Photos, Reels, Carousels, Stories, Highlights, Thumbnails, Short Clips & Sharpest/Exact Video Frames — plus Tab-Audio Guard, Clean Feed, Profile Bulk Grid, DM Media & Visual Picker, with zero ads or tracking.
@@ -2135,10 +2135,18 @@
         const data = ctx.getImageData(0, 0, w, h).data;
         const gray = new Float32Array(w * h);
         let lumSum = 0;
+        let skinPixels = 0;
+        const useSkinBoost = isFeatureEnabled('prioritizeSubjectSkin');
         for (let i = 0, p = 0; i < data.length; i += 4, p++) {
-            const g = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-            gray[p] = g;
-            lumSum += g;
+            const r = data[i], g = data[i + 1], b = data[i + 2];
+            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+            gray[p] = lum;
+            lumSum += lum;
+            if (useSkinBoost && lum > 40) {
+                const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+                const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+                if (cb >= 77 && cb <= 127 && cr >= 133 && cr <= 173) skinPixels++;
+            }
         }
         const meanLum = lumSum / (w * h);
         if (meanLum < 10) return 0; // Skip near-black transition frames
@@ -2154,7 +2162,10 @@
         }
         if (!count) return 0;
         const meanLap = lapSum / count;
-        return (lapSqSum / count) - (meanLap * meanLap);
+        const variance = (lapSqSum / count) - (meanLap * meanLap);
+        if (!useSkinBoost) return variance;
+        const skinRatio = skinPixels / (w * h);
+        return variance * (1 + 2.5 * skinRatio);
     }
 
     function openCompareModal(items, onBack = null) {
