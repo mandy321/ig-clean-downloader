@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         IG Clean Downloader (HQ Media, Thumbnails, Avatars & Picker)
 // @namespace    https://github.com/mandy321/ig-clean-downloader
-// @version      1.8.14
+// @version      1.8.15
 // @author       mandy321
 // @license      MIT
 // @description  Download & preview Instagram's highest-quality Photos, Reels, Carousels, Stories, Highlights, Thumbnails, Short Clips & Sharpest/Exact Video Frames — plus Tab-Audio Guard, Clean Feed, Profile Bulk Grid, DM Media & Visual Picker, with zero ads or tracking.
@@ -3526,6 +3526,7 @@
     }
 
     function findNonArticleFeedCards() {
+        if (location.pathname.startsWith('/explore')) return [];
         const main = document.querySelector('section > main');
         if (!main) return [];
 
@@ -3533,6 +3534,7 @@
         const permalinks = main.querySelectorAll('a[href*="/p/"], a[href*="/reel/"], a[href*="/reels/"]');
         for (const a of permalinks) {
             if (a.closest('article')) continue;
+            if (a.querySelector('img, video')) continue; // Skip grid thumbnail tiles (Explore, Profile, Saved)
             if (!extractShortcodeFromHref(a.getAttribute('href') || '')) continue;
             let el = a.parentElement;
             while (el && el !== main) {
