@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         IG Clean Downloader (HQ Media, Thumbnails, Avatars & Picker)
 // @namespace    https://github.com/mandy321/ig-clean-downloader
-// @version      1.8.15
+// @version      1.8.16
 // @author       mandy321
 // @license      MIT
 // @description  Download & preview Instagram's highest-quality Photos, Reels, Carousels, Stories, Highlights, Thumbnails, Short Clips & Sharpest/Exact Video Frames — plus Tab-Audio Guard, Clean Feed, Profile Bulk Grid, DM Media & Visual Picker, with zero ads or tracking.
@@ -3655,8 +3655,18 @@
             });
         }
 
+        if (location.pathname.startsWith('/explore')) {
+            document.querySelectorAll('main .ig-clean-bar, main .ig-clean-seekbar').forEach(el => {
+                if (!el.closest('[role="dialog"]')) el.remove();
+            });
+        }
+
         if (location.pathname.startsWith('/reels/')) {
-            document.querySelectorAll('section video').forEach(v => {
+            const dialog = document.querySelector('div[role="dialog"]');
+            const rootScope = dialog || document;
+            rootScope.querySelectorAll('section video, video').forEach(v => {
+                if (v.closest('a[href*="/p/"], a[href*="/reel/"], a[href*="/reels/"]')) return;
+                if (!dialog && v.closest('[aria-hidden="true"]')) return;
                 let box = v.parentElement;
                 while (box && box !== document.body) {
                     const r = box.getBoundingClientRect();
