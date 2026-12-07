@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         IG Clean Downloader (HQ Media, Thumbnails, Avatars & Picker)
 // @namespace    https://github.com/mandy321/ig-clean-downloader
-// @version      1.8.10
+// @version      1.8.11
 // @author       mandy321
 // @license      MIT
 // @description  Download & preview Instagram's highest-quality Photos, Reels, Carousels, Stories, Highlights, Thumbnails, Short Clips & Sharpest/Exact Video Frames — plus Tab-Audio Guard, Clean Feed, Profile Bulk Grid, DM Media & Visual Picker, with zero ads or tracking.
@@ -2169,7 +2169,7 @@
         const meanLap = lapSum / count;
         const variance = (lapSqSum / count) - (meanLap * meanLap);
         if (!useSkinBoost) return variance;
-        if (variance < 15) return 0; // Skip very blurry frames
+        if (variance < 40) return 0; // Skip soft/motion-blurred frames
         const skinRatio = skinScore / (w * h);
         return (skinRatio * 100000) + Math.min(variance, 999);
     }
