@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         IG Clean Downloader (HQ Media, Thumbnails, Avatars & Picker)
 // @namespace    https://github.com/mandy321/ig-clean-downloader
-// @version      1.8.2
+// @version      1.8.3
 // @author       mandy321
 // @license      MIT
 // @description  Download & preview Instagram's highest-quality Photos, Reels, Carousels, Stories, Highlights, Thumbnails, Short Clips & Sharpest/Exact Video Frames — plus Tab-Audio Guard, Clean Feed, Profile Bulk Grid, DM Media & Visual Picker, with zero ads or tracking.
@@ -2157,7 +2157,7 @@
         return (lapSqSum / count) - (meanLap * meanLap);
     }
 
-    function openCompareModal(items) {
+    function openCompareModal(items, onBack = null) {
         if (!items || items.length < 2) return;
         closeModals();
         const backdrop = document.createElement('div');
@@ -2165,12 +2165,18 @@
         backdrop.innerHTML = `
             <div class="ig-clean-modal" style="max-width: 920px; width: 95vw;">
                 <div class="ig-clean-modal-header">
-                    <span>Side-by-Side Comparison (${items.length})</span>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        ${onBack ? '<button type="button" class="ig-clean-btn-sm ig-cmp-back">← Back</button>' : ''}
+                        <span>Side-by-Side Comparison (${Math.min(items.length, 3)} of ${items.length})</span>
+                    </div>
                     <button type="button" class="ig-clean-modal-close" aria-label="Close">&times;</button>
                 </div>
                 <div class="ig-clean-compare-grid" style="display:grid;grid-template-columns:repeat(${Math.min(items.length, 3)}, 1fr);gap:12px;padding:14px;overflow:auto;max-height:75vh;"></div>
             </div>
         `;
+        if (onBack) {
+            backdrop.querySelector('.ig-cmp-back').onclick = () => { backdrop.remove(); onBack(); };
+        }
         const grid = backdrop.querySelector('.ig-clean-compare-grid');
         items.slice(0, 3).forEach((it, idx) => {
             const card = document.createElement('div');
@@ -2304,7 +2310,10 @@
             const card = document.createElement('div');
             card.style.cssText = 'background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:8px;';
             card.innerHTML = `
-                <div style="font-size:11px;font-weight:600;color:${idx === 0 ? '#4ade80' : '#ccc'};">${idx === 0 ? '🏆 #1 Sharpest' : `#${idx + 1}`} · ${res.time.toFixed(2)}s</div>
+                <label style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:${idx === 0 ? '#4ade80' : '#ccc'};cursor:pointer;">
+                    <input type="checkbox" class="ig-sf-chk" data-idx="${idx}" />
+                    <span>${idx === 0 ? '🏆 #1 Sharpest' : `#${idx + 1}`} · ${res.time.toFixed(2)}s</span>
+                </label>
                 <img src="${res.url}" style="width:100%;height:200px;object-fit:contain;background:#000;border-radius:6px;" />
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
                     <button type="button" class="ig-clean-btn-sm ig-sf-save">Save PNG</button>
@@ -2330,7 +2339,10 @@
             grid.appendChild(card);
         });
         const cmpBtn = backdrop.querySelector('.ig-sharp-compare');
-        if (cmpBtn) cmpBtn.onclick = () => openCompareModal(results);
+        if (cmpBtn) cmpBtn.onclick = () => {
+            const checked = [...grid.querySelectorAll('.ig-sf-chk:checked')].map(c => results[parseInt(c.dataset.idx, 10)]).filter(Boolean);
+            openCompareModal(checked.length >= 2 ? checked : results, () => openSharpestFramesModal(results, video));
+        };
         backdrop.querySelector('.ig-clean-modal-close').onclick = () => backdrop.remove();
         backdrop.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.remove(); });
         document.body.appendChild(backdrop);
