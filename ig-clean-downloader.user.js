@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         IG Clean Downloader (HQ Media, Thumbnails, Avatars & Picker)
 // @namespace    https://github.com/mandy321/ig-clean-downloader
-// @version      1.8.4
+// @version      1.8.5
 // @author       mandy321
 // @license      MIT
 // @description  Download & preview Instagram's highest-quality Photos, Reels, Carousels, Stories, Highlights, Thumbnails, Short Clips & Sharpest/Exact Video Frames — plus Tab-Audio Guard, Clean Feed, Profile Bulk Grid, DM Media & Visual Picker, with zero ads or tracking.
@@ -2131,12 +2131,11 @@
         triggerBlobDownload(blob, filename);
     }
 
-    function computeLaplacianSharpness(ctx, w, h) {
+    function computeLaplacianSharpness(ctx, w, h, useSkinBoost = false) {
         const data = ctx.getImageData(0, 0, w, h).data;
         const gray = new Float32Array(w * h);
         let lumSum = 0;
         let skinPixels = 0;
-        const useSkinBoost = isFeatureEnabled('prioritizeSubjectSkin');
         for (let i = 0, p = 0; i < data.length; i += 4, p++) {
             const r = data[i], g = data[i + 1], b = data[i + 2];
             const lum = 0.299 * r + 0.587 * g + 0.114 * b;
@@ -2212,7 +2211,7 @@
         document.body.appendChild(backdrop);
     }
 
-    async function findSharpestFrames(video, startT, endT, triggerBtn = null, isFullScan = false) {
+    async function findSharpestFrames(video, startT, endT, triggerBtn = null, isFullScan = false, useSkinBoost = false) {
         if (!video || !Number.isFinite(video.duration) || video.duration <= 0) return;
         const wasPaused = video.paused;
         const origTime = video.currentTime;
@@ -2250,7 +2249,7 @@
                 const t = Math.min(video.duration, t0 + i * stepDt);
                 await seekTo(t);
                 ctx.drawImage(video, 0, 0, w, h);
-                const score = computeLaplacianSharpness(ctx, w, h);
+                const score = computeLaplacianSharpness(ctx, w, h, useSkinBoost);
                 scored.push({ time: t, score });
             }
             scored.sort((a, b) => b.score - a.score);
@@ -3174,6 +3173,7 @@
                     <button type="button" class="ig-clean-sb-btn ig-clean-sb-out" title="Set Range End ]">]</button>
                     <button type="button" class="ig-clean-sb-btn ig-clean-sb-sharp" title="Find Best & Sharpest Frame in Range">✨</button>
                     <button type="button" class="ig-clean-sb-btn ig-clean-sb-sharp-full" title="Scan Entire Video for Sharpest Frames">✨Full</button>
+                    <button type="button" class="ig-clean-sb-btn ig-clean-sb-skin" title="Find Sharpest Frames with Most Visible Subject/Skin">👤Skin</button>
                     <button type="button" class="ig-clean-sb-btn ig-clean-sb-clip" title="Export Short Clip (.webm) from Range">🎬</button>
                     <button type="button" class="ig-clean-sb-btn ig-clean-sb-speed" title="Playback Speed">1x</button>
                     <button type="button" class="ig-clean-sb-btn ig-clean-sb-pip" title="Picture-in-Picture">⧉</button>
@@ -3252,7 +3252,13 @@
                 e.preventDefault();
                 const vid = seekbar._igVideo;
                 if (!vid || !Number.isFinite(vid.duration)) return;
-                findSharpestFrames(vid, 0, vid.duration, e.currentTarget, true);
+                findSharpestFrames(vid, 0, vid.duration, e.currentTarget, true, false);
+            });
+            seekbar.querySelector('.ig-clean-sb-skin').addEventListener('click', (e) => {
+                e.preventDefault();
+                const vid = seekbar._igVideo;
+                if (!vid || !Number.isFinite(vid.duration)) return;
+                findSharpestFrames(vid, 0, vid.duration, e.currentTarget, true, true);
             });
             seekbar.querySelector('.ig-clean-sb-clip').addEventListener('click', (e) => {
                 e.preventDefault();
