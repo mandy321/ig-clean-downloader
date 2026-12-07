@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         IG Clean Downloader (HQ Media, Thumbnails, Avatars & Picker)
 // @namespace    https://github.com/mandy321/ig-clean-downloader
-// @version      1.8.5
+// @version      1.8.6
 // @author       mandy321
 // @license      MIT
 // @description  Download & preview Instagram's highest-quality Photos, Reels, Carousels, Stories, Highlights, Thumbnails, Short Clips & Sharpest/Exact Video Frames — plus Tab-Audio Guard, Clean Feed, Profile Bulk Grid, DM Media & Visual Picker, with zero ads or tracking.
@@ -3173,7 +3173,7 @@
                     <button type="button" class="ig-clean-sb-btn ig-clean-sb-out" title="Set Range End ]">]</button>
                     <button type="button" class="ig-clean-sb-btn ig-clean-sb-sharp" title="Find Best & Sharpest Frame in Range">✨</button>
                     <button type="button" class="ig-clean-sb-btn ig-clean-sb-sharp-full" title="Scan Entire Video for Sharpest Frames">✨Full</button>
-                    <button type="button" class="ig-clean-sb-btn ig-clean-sb-skin" title="Find Sharpest Frames with Most Visible Subject/Skin">👤Skin</button>
+                    <button type="button" class="ig-clean-sb-btn ig-clean-sb-skin" title="Find Sharpest Subject / Portrait Frames">🎯Focus</button>
                     <button type="button" class="ig-clean-sb-btn ig-clean-sb-clip" title="Export Short Clip (.webm) from Range">🎬</button>
                     <button type="button" class="ig-clean-sb-btn ig-clean-sb-speed" title="Playback Speed">1x</button>
                     <button type="button" class="ig-clean-sb-btn ig-clean-sb-pip" title="Picture-in-Picture">⧉</button>
