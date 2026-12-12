@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         IG Clean Downloader (HQ Media, Thumbnails, Avatars & Picker)
 // @namespace    https://github.com/mandy321/ig-clean-downloader
-// @version      1.8.17
+// @version      1.8.18
 // @author       mandy321
 // @license      MIT
 // @description  Download & preview Instagram's highest-quality Photos, Reels, Carousels, Stories, Highlights, Thumbnails, Short Clips & Sharpest/Exact Video Frames — plus Tab-Audio Guard, Clean Feed, Profile Bulk Grid, DM Media & Visual Picker, with zero ads or tracking.
@@ -1278,47 +1278,120 @@
             const u = new URL(url, location.origin);
             const cacheKey = u.searchParams.get('ig_cache_key');
             if (cacheKey) {
-                const decoded = atob(cacheKey.split('.')[0]);
+                let b64 = cacheKey.split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
+                while (b64.length % 4) b64 += '=';
+                const decoded = atob(b64);
                 const num = decoded.match(/\d{10,}/)?.[0];
                 if (num) return num;
             }
         } catch (_) {}
-        const pathMatch = url.match(/\/(\d{10,})_/);
+        const pathMatch = url.match(/\/(\d{8,})_/);
         return pathMatch?.[1] || null;
     }
 
-    function resolveVisibleStoryItem(tray, container, storyIdFromUrl) {
+    function cdnFilenameFromUrl(url) {
+        if (!url || typeof url !== 'string' || url.startsWith('blob:') || url.startsWith('data:')) return null;
+        try {
+            const pathname = new URL(url, location.origin).pathname;
+            const file = pathname.split('/').pop();
+            return file && file.includes('.') ? file : null;
+        } catch (_) {
+            return null;
+        }
+    }
+
+    function findActiveStoryIndexFromProgressBars(scope, trayLength) {
+        if (!scope || trayLength < 2) return -1;
+        const candidates = scope.querySelectorAll('div, ul');
+        for (const el of candidates) {
+            if (el.children.length !== trayLength) continue;
+            const r = el.getBoundingClientRect();
+            if (r.width < 100 || r.height <= 0 || r.height > 24) continue;
+            // Verify children look like horizontal progress segments
+            const kids = [...el.children];
+            const looksLikeBars = kids.every(k => {
+                const kr = k.getBoundingClientRect();
+                return kr.width > 0 && kr.height > 0 && kr.height <= 16;
+            });
+            if (!looksLikeBars) continue;
+
+            const fills = kids.map(k => {
+                const inner = k.firstElementChild || k;
+                const ir = inner.getBoundingClientRect();
+                const kr = k.getBoundingClientRect();
+                if (kr.width <= 0) return 0;
+                // Check transform translateX / scaleX or rendered width ratio
+                const cs = getComputedStyle(inner);
+                const t = cs.transform;
+                if (t && t !== 'none') {
+                    const m = t.match(/matrix\(([^)]+)\)/);
+                    if (m) {
+                        const parts = m[1].split(',').map(Number);
+                        const scaleX = parts[0];
+                        const tx = parts[4] || 0;
+                        if (!isNaN(scaleX) && scaleX >= 0 && scaleX < 0.999) return scaleX;
+                        if (!isNaN(tx) && tx < -1 && kr.width > 0) return Math.max(0, 1 + tx / kr.width);
+                    }
+                }
+                return Math.max(0, Math.min(1, ir.width / kr.width));
+            });
+
+            // Active segment is actively animating (0 < fill < 0.99), or first non-full segment
+            const animatingIdx = fills.findIndex(f => f > 0.005 && f < 0.99);
+            if (animatingIdx !== -1) return animatingIdx;
+            const firstIncomplete = fills.findIndex(f => f < 0.99);
+            if (firstIncomplete !== -1) return firstIncomplete;
+            return trayLength - 1;
+        }
+        return -1;
+    }
+
+    function resolveVisibleStoryItem(tray, container, storyIdFromUrl, storyScope = null) {
         if (!Array.isArray(tray) || !tray.length) return null;
+        const scope = storyScope || container?.closest?.('section') || container;
 
         if (storyIdFromUrl) {
             const byId = tray.find(x => String(x?.pk || x?.id || '').split('_')[0] === String(storyIdFromUrl));
             if (byId) return byId;
         }
 
-        // Match by visible media ID in poster or <img> URL (handles Highlights where URL lacks item ID)
-        const vid = container?.querySelector('video');
+        // Match by visible media ID or CDN filename in poster / video / <img> URL (handles Highlights where URL lacks item ID)
+        const vid = container?.querySelector('video') || scope?.querySelector('video');
         const domIds = new Set();
-        if (vid?.poster) {
-            const mid = mediaIdFromUrl(vid.poster);
+        const domFilenames = new Set();
+        const collectUrlSignals = (url) => {
+            if (!url) return;
+            const mid = mediaIdFromUrl(url);
             if (mid) domIds.add(mid);
+            const fname = cdnFilenameFromUrl(url);
+            if (fname) domFilenames.add(fname);
+        };
+        if (vid?.poster) collectUrlSignals(vid.poster);
+        if (vid?.src && !vid.src.startsWith('blob:')) collectUrlSignals(vid.src);
+        const imgs = getPostImages(container);
+        const scopeImgs = imgs.length ? imgs : getPostImages(scope);
+        for (const img of scopeImgs) {
+            collectUrlSignals(img.getAttribute('src') || img.currentSrc);
         }
-        for (const img of getPostImages(container)) {
-            const mid = mediaIdFromUrl(img.getAttribute('src') || img.currentSrc);
-            if (mid) domIds.add(mid);
-        }
-        if (domIds.size) {
-            const byDomId = tray.find(item => {
+        if (domIds.size || domFilenames.size) {
+            const byDomSignal = tray.find(item => {
                 const id = String(item?.pk || item?.id || '').split('_')[0];
                 if (id && domIds.has(id)) return true;
-                const candUrl = pickBestImage(item);
-                const candId = mediaIdFromUrl(candUrl);
-                return candId && domIds.has(candId);
+                const candImg = pickBestImage(item);
+                const candVid = pickBestVideo(item);
+                for (const candUrl of [candImg, candVid]) {
+                    const candId = mediaIdFromUrl(candUrl);
+                    if (candId && domIds.has(candId)) return true;
+                    const candFile = cdnFilenameFromUrl(candUrl);
+                    if (candFile && domFilenames.has(candFile)) return true;
+                }
+                return false;
             });
-            if (byDomId) return byDomId;
+            if (byDomSignal) return byDomSignal;
         }
 
-        // Match by visible <time datetime> within +-5 seconds
-        const dt = container?.querySelector('time[datetime]')?.getAttribute('datetime');
+        // Match by visible <time datetime> within +-5 seconds (search storyScope too, since <time> is in the story header)
+        const dt = (container?.querySelector('time[datetime]') || scope?.querySelector('time[datetime]'))?.getAttribute('datetime');
         if (dt) {
             const domSec = Math.floor(new Date(dt).getTime() / 1000);
             if (!isNaN(domSec)) {
@@ -1337,6 +1410,21 @@
                 if (closest) return closest;
             }
         }
+
+        // Match by active React Fiber item on the visible <video>/<img>/container
+        const fiberItem = findMediaInReactFiber(container, null);
+        if (fiberItem) {
+            const fid = String(fiberItem?.pk || fiberItem?.id || '').split('_')[0];
+            if (fid) {
+                const inTray = tray.find(x => String(x?.pk || x?.id || '').split('_')[0] === fid);
+                if (inTray) return inTray;
+            }
+            if (hasUsableMedia(fiberItem)) return fiberItem;
+        }
+
+        // Match by story progress bar segments in storyScope
+        const barIdx = findActiveStoryIndexFromProgressBars(scope, tray.length);
+        if (barIdx >= 0 && tray[barIdx]) return tray[barIdx];
 
         return tray[0];
     }
@@ -1982,14 +2070,14 @@
             }
         }
 
+        const storyScope = container.closest?.('section') || container;
         if (mode === 'all') {
             if (!tray.length) return alert('Could not find story/highlight tray items.');
-            const storyScope = container.closest?.('section') || container;
             return openPickerModal('Story / Highlight Picker', buildStoryPickerEntries(tray, storyScope));
         }
 
         let item = (storyId && mediaById.get(storyId)) ? mediaById.get(storyId) : null;
-        if (!hasUsableMedia(item)) item = resolveVisibleStoryItem(tray, container, storyId);
+        if (!hasUsableMedia(item)) item = resolveVisibleStoryItem(tray, container, storyId, storyScope);
         if (!hasUsableMedia(item)) item = findMediaInReactFiber(container, null);
 
         if (mode === 'tagged') {
@@ -2011,7 +2099,6 @@
             return downloadFile(bestImgUrl, `story_${storyId || Date.now()}.jpg`);
         }
 
-        const storyScope = container.closest?.('section') || container;
         const username = (storyUserFromUrl && storyUserFromUrl !== 'highlights')
             ? storyUserFromUrl
             : getUsernameFromContainer(storyScope, item);
