@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         IG Clean Downloader (HQ Media, Thumbnails, Avatars & Picker)
 // @namespace    https://github.com/mandy321/ig-clean-downloader
-// @version      1.8.21
+// @version      1.8.22
 // @author       mandy321
 // @license      MIT
 // @description  Download & preview Instagram's highest-quality Photos, Reels, Carousels, Stories, Highlights, Thumbnails, Short Clips & Sharpest/Exact Video Frames — plus Tab-Audio Guard, Clean Feed, Profile Bulk Grid, DM Media & Visual Picker, with zero ads or tracking.
@@ -1566,7 +1566,10 @@
     // 6. Modals: Visual Media & Thumbnail Picker + Story Tagged Profiles
     // -------------------------------------------------------------------------
     function closeModals() {
-        document.querySelectorAll('.ig-clean-modal-backdrop').forEach(m => m.remove());
+        document.querySelectorAll('.ig-clean-modal-backdrop').forEach(m => {
+            if (typeof m._igCleanup === 'function') m._igCleanup();
+            m.remove();
+        });
     }
 
     function getCleanShareUrl(rawUrl) {
@@ -2268,18 +2271,24 @@
                 startY = e.clientY - panY;
                 img.style.cursor = 'grabbing';
             });
-            window.addEventListener('mousemove', (e) => {
+            const onWinMove = (e) => {
                 if (!dragging) return;
                 moved = true;
                 panX = e.clientX - startX;
                 panY = e.clientY - startY;
                 applyTransform();
-            });
-            window.addEventListener('mouseup', () => {
+            };
+            const onWinUp = () => {
                 if (!dragging) return;
                 dragging = false;
                 img.style.cursor = zoomed ? 'grab' : 'zoom-in';
-            });
+            };
+            window.addEventListener('mousemove', onWinMove);
+            window.addEventListener('mouseup', onWinUp);
+            backdrop._igCleanup = () => {
+                window.removeEventListener('mousemove', onWinMove);
+                window.removeEventListener('mouseup', onWinUp);
+            };
             img.addEventListener('click', (e) => {
                 e.stopPropagation();
                 if (moved) { moved = false; return; }
@@ -3649,21 +3658,23 @@
             const r = vp?.getBoundingClientRect();
             if (r && r.width >= 180 && r.height >= 180) return r;
         }
-        let bestRect = null;
-        let bestArea = 0;
-        const candidates = [...getPostImages(container), ...container.querySelectorAll('video')];
-        for (const el of candidates) {
-            const r = el.getBoundingClientRect();
-            if (r.width < 180 || r.height < 180) continue;
-            const ix = Math.max(0, Math.min(r.right, cRect.right) - Math.max(r.left, cRect.left));
-            const iy = Math.max(0, Math.min(r.bottom, cRect.bottom) - Math.max(r.top, cRect.top));
-            const area = ix * iy;
-            if (area > bestArea) {
-                bestArea = area;
-                bestRect = r;
+        const pickLargest = (els) => {
+            let bestRect = null;
+            let bestArea = 0;
+            for (const el of els) {
+                const r = el.getBoundingClientRect();
+                if (r.width < 180 || r.height < 180) continue;
+                const ix = Math.max(0, Math.min(r.right, cRect.right) - Math.max(r.left, cRect.left));
+                const iy = Math.max(0, Math.min(r.bottom, cRect.bottom) - Math.max(r.top, cRect.top));
+                const area = ix * iy;
+                if (area > bestArea) {
+                    bestArea = area;
+                    bestRect = r;
+                }
             }
-        }
-        return bestRect;
+            return bestRect;
+        };
+        return pickLargest(container.querySelectorAll('video')) || pickLargest(getPostImages(container));
     }
 
     function positionActionBar(bar, container, isStory = false) {
@@ -3707,14 +3718,19 @@
     function syncVideoSeekbar(container, isStory = false) {
         if (!container) return;
         let seekbar = container.querySelector(':scope > .ig-clean-seekbar');
+        const removeSeekbar = () => {
+            if (!seekbar) return;
+            seekbar._igResizeObs?.disconnect();
+            seekbar.remove();
+        };
         if (!isIconEnabled('seekbar')) {
-            seekbar?.remove();
+            removeSeekbar();
             return;
         }
         const video = findActiveVideo(container);
 
         if (!video) {
-            seekbar?.remove();
+            removeSeekbar();
             return;
         }
 
@@ -4001,12 +4017,24 @@
             };
             container.addEventListener('mousemove', updateHover, { passive: true });
             container.addEventListener('mouseenter', updateHover, { passive: true });
+            container.addEventListener('pointerdown', updateHover, { passive: true });
             container.addEventListener('mouseleave', () => {
                 container.classList.remove('ig-clean-media-hover');
             }, { passive: true });
             container.addEventListener('transitionend', () => {
                 syncVideoSeekbar(container, isStory);
             }, { passive: true });
+        }
+
+        if (!isStory) {
+            const { ul } = getCarouselInfo(container);
+            const vp = ul ? getCarouselViewport(container, ul) : null;
+            if (vp && !vp.dataset.igScrollBound) {
+                vp.dataset.igScrollBound = '1';
+                vp.addEventListener('scroll', () => {
+                    syncVideoSeekbar(container, isStory);
+                }, { passive: true });
+            }
         }
 
         syncVideoSeekbar(container, isStory);
