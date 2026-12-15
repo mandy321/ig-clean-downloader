@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         IG Clean Downloader (HQ Media, Thumbnails, Avatars & Picker)
 // @namespace    https://github.com/mandy321/ig-clean-downloader
-// @version      1.8.22
+// @version      1.8.23
 // @author       mandy321
 // @license      MIT
 // @description  Download & preview Instagram's highest-quality Photos, Reels, Carousels, Stories, Highlights, Thumbnails, Short Clips & Sharpest/Exact Video Frames — plus Tab-Audio Guard, Clean Feed, Profile Bulk Grid, DM Media & Visual Picker, with zero ads or tracking.
@@ -1042,14 +1042,26 @@
 
     function getCarouselInfo(container) {
         if (!container) return { ul: null, slides: [] };
-        const uls = [...container.querySelectorAll('ul')].filter(u => u.children.length > 0 && !u.closest('header'));
+        const postVid = container.querySelector('video');
+        const uls = [...container.querySelectorAll('ul')].filter(u => {
+            if (u.children.length === 0 || u.closest('header')) return false;
+            if (u.querySelector('time')) return false;
+            if (postVid && !u.contains(postVid)) return false;
+            return true;
+        });
         for (const ul of uls) {
             const slides = [...ul.children].filter(li => {
                 const r = li.getBoundingClientRect();
                 if (r.width < 150 || r.height < 150) return false;
                 return !!(li.querySelector('video') || getPostImages(li).length || li.getAttribute('style')?.includes('translateX'));
             });
-            if (slides.length > 0) return { ul, slides };
+            if (slides.length > 0) {
+                const hasTx = slides.some(li => li.getAttribute('style')?.includes('translateX'));
+                const isRow = slides.length > 1 && slides[1].getBoundingClientRect().left >= slides[0].getBoundingClientRect().right - 5;
+                if (hasTx || isRow || (postVid && ul.contains(postVid))) {
+                    return { ul, slides };
+                }
+            }
         }
         return { ul: null, slides: [] };
     }
