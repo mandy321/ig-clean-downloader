@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         IG Clean Downloader (HQ Media, Thumbnails, Avatars & Picker)
 // @namespace    https://github.com/mandy321/ig-clean-downloader
-// @version      1.8.20
+// @version      1.8.21
 // @author       mandy321
 // @license      MIT
 // @description  Download & preview Instagram's highest-quality Photos, Reels, Carousels, Stories, Highlights, Thumbnails, Short Clips & Sharpest/Exact Video Frames — plus Tab-Audio Guard, Clean Feed, Profile Bulk Grid, DM Media & Visual Picker, with zero ads or tracking.
@@ -3114,6 +3114,7 @@
         { key: 'seekbarFrameStep', label: 'Seekbar: Frame Stepper (‹ / ›)', defaultVal: true, note: 'Show previous/next frame buttons on video seekbar' },
         { key: 'seekbarProTools', label: 'Seekbar: Pro Tools (Clips, Sharpest, Speed, PiP)', defaultVal: true, note: 'Show ⋯ button for Short Clips, Sharpest/Focus Frames, Speed & PiP' },
         { key: 'seekbarSettingsBtn', label: 'Seekbar: Settings Icon', defaultVal: true, note: 'Show gear icon on video seekbar to open Settings' },
+        { key: 'hoverOnlyControls', label: 'Hover-Only Controls (Clean View)', defaultVal: true, note: 'Hide toolbar & seekbar until hovering over the photo or video' },
         { key: 'enableKeyboardShortcuts', label: 'Keyboard Shortcuts (Zero UI)', defaultVal: true, note: 'Space/K play, J/L seek, ,/. frame-step, M mute, D download, Z zoom, Shift+S settings' }
     ];
 
@@ -3665,6 +3666,44 @@
         return bestRect;
     }
 
+    function positionActionBar(bar, container, isStory = false) {
+        if (!bar || !container || isStory) return;
+        const cRect = container.getBoundingClientRect();
+        const mRect = getMediaPaneRect(container);
+        if (mRect && (cRect.right - mRect.right) > 120) {
+            bar.style.top = `${Math.max(10, Math.round(mRect.top - cRect.top + 10))}px`;
+            bar.style.right = `${Math.max(12, Math.round(cRect.right - mRect.right + 12))}px`;
+        } else {
+            bar.style.top = '';
+            bar.style.right = '';
+        }
+    }
+
+    function positionSeekbar(seekbar, container, video, isStory = false) {
+        if (!seekbar || !container || !video) return;
+        const cRect = container.getBoundingClientRect();
+        const vRect = video.getBoundingClientRect();
+        const mRect = !isStory ? getMediaPaneRect(container) : null;
+        const paneLeft = mRect ? Math.max(cRect.left, mRect.left) : cRect.left;
+        const paneRight = mRect ? Math.min(cRect.right, mRect.right) : cRect.right;
+        const paneBottom = mRect ? Math.min(cRect.bottom, mRect.bottom) : cRect.bottom;
+        const clampedLeft = Math.max(paneLeft, vRect.left);
+        const clampedRight = Math.min(paneRight, vRect.right);
+        const clampedBottom = Math.min(paneBottom, vRect.bottom);
+        const useClamped = (clampedRight - clampedLeft) >= 120;
+        const effLeft = useClamped ? clampedLeft : paneLeft;
+        const effRight = useClamped ? clampedRight : paneRight;
+        const effBottom = useClamped ? clampedBottom : paneBottom;
+
+        const leftOffset = Math.max(12, Math.round(effLeft - cRect.left + 12));
+        const rightPad = isStory ? 12 : 56;
+        const rightOffset = Math.max(rightPad, Math.round(cRect.right - effRight + rightPad));
+        const bottomOffset = isStory ? 68 : Math.max(12, Math.round(cRect.bottom - effBottom + 12));
+        seekbar.style.left = `${leftOffset}px`;
+        seekbar.style.right = `${rightOffset}px`;
+        seekbar.style.bottom = `${bottomOffset}px`;
+    }
+
     function syncVideoSeekbar(container, isStory = false) {
         if (!container) return;
         let seekbar = container.querySelector(':scope > .ig-clean-seekbar');
@@ -3847,6 +3886,9 @@
                     if (timeEl) {
                         timeEl.textContent = `${formatSeekTime(cur)} / ${formatSeekTime(dur)}`;
                     }
+                    positionSeekbar(sb, container, video, isStory);
+                    const bar = container.querySelector(':scope > .ig-clean-bar');
+                    if (bar) positionActionBar(bar, container, isStory);
                 };
                 video.addEventListener('timeupdate', updateFromVideo);
                 video.addEventListener('play', updateFromVideo);
@@ -3854,6 +3896,18 @@
                 video.addEventListener('loadedmetadata', updateFromVideo);
                 video.addEventListener('seeked', updateFromVideo);
             }
+        }
+        if (typeof ResizeObserver === 'function' && !seekbar._igResizeObs) {
+            seekbar._igResizeObs = new ResizeObserver(() => {
+                const vid = seekbar._igVideo;
+                if (vid && seekbar.isConnected) {
+                    positionSeekbar(seekbar, container, vid, isStory);
+                    const bar = container.querySelector(':scope > .ig-clean-bar');
+                    if (bar) positionActionBar(bar, container, isStory);
+                }
+            });
+            seekbar._igResizeObs.observe(container);
+            seekbar._igResizeObs.observe(video);
         }
 
         // Sync initial UI state
@@ -3885,29 +3939,7 @@
         const sbSettingsBtn = seekbar.querySelector('.ig-clean-sb-settings');
         if (sbSettingsBtn) sbSettingsBtn.style.display = showSbSettings ? '' : 'none';
 
-        // Position seekbar cleanly over the video's media pane (clamped to carousel/media viewport)
-        // Leave room on the right for Instagram's native bottom-right mute button on feed/modal/reel videos
-        const cRect = container.getBoundingClientRect();
-        const vRect = video.getBoundingClientRect();
-        const mRect = !isStory ? getMediaPaneRect(container) : null;
-        const paneLeft = mRect ? Math.max(cRect.left, mRect.left) : cRect.left;
-        const paneRight = mRect ? Math.min(cRect.right, mRect.right) : cRect.right;
-        const paneBottom = mRect ? Math.min(cRect.bottom, mRect.bottom) : cRect.bottom;
-        const clampedLeft = Math.max(paneLeft, vRect.left);
-        const clampedRight = Math.min(paneRight, vRect.right);
-        const clampedBottom = Math.min(paneBottom, vRect.bottom);
-        const useClamped = (clampedRight - clampedLeft) >= 120;
-        const effLeft = useClamped ? clampedLeft : paneLeft;
-        const effRight = useClamped ? clampedRight : paneRight;
-        const effBottom = useClamped ? clampedBottom : paneBottom;
-
-        const leftOffset = Math.max(12, Math.round(effLeft - cRect.left + 12));
-        const rightPad = isStory ? 12 : 56;
-        const rightOffset = Math.max(rightPad, Math.round(cRect.right - effRight + rightPad));
-        const bottomOffset = isStory ? 68 : Math.max(12, Math.round(cRect.bottom - effBottom + 12));
-        seekbar.style.left = `${leftOffset}px`;
-        seekbar.style.right = `${rightOffset}px`;
-        seekbar.style.bottom = `${bottomOffset}px`;
+        positionSeekbar(seekbar, container, video, isStory);
     }
 
     function injectButtons(container, isStory = false) {
@@ -3953,17 +3985,9 @@
         }
         bar.style.display = buttonSpecs.length > 0 ? '' : 'none';
 
-        if (!isStory) {
-            const cRect = container.getBoundingClientRect();
-            const mRect = getMediaPaneRect(container);
-            if (mRect && (cRect.right - mRect.right) > 120) {
-                bar.style.top = `${Math.max(10, Math.round(mRect.top - cRect.top + 10))}px`;
-                bar.style.right = `${Math.max(12, Math.round(cRect.right - mRect.right + 12))}px`;
-            } else {
-                bar.style.top = '';
-                bar.style.right = '';
-            }
-        }
+        positionActionBar(bar, container, isStory);
+
+        container.classList.toggle('ig-clean-always-visible', !isFeatureEnabled('hoverOnlyControls'));
 
         if (!container.dataset.igHoverBound) {
             container.dataset.igHoverBound = '1';
@@ -4283,6 +4307,8 @@
                 opacity: 0;
                 transition: opacity 0.18s ease;
             }
+            [data-ig-clean-attached].ig-clean-always-visible > .ig-clean-bar,
+            [data-ig-clean-attached].ig-clean-always-visible > .ig-clean-seekbar,
             [data-ig-clean-attached].ig-clean-media-hover > .ig-clean-bar,
             [data-ig-clean-attached].ig-clean-media-hover > .ig-clean-seekbar,
             .ig-clean-bar:hover,
