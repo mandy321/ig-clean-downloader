@@ -3693,24 +3693,29 @@
 
     function findActiveVideo(container) {
         const activeScope = getActiveSlideScope(container);
-        const cRect = container.getBoundingClientRect();
+        const vpRect = getMediaPaneRect(container) || container.getBoundingClientRect();
         const pick = (root) => {
             let best = null;
             let bestArea = 0;
             for (const v of root.querySelectorAll('video')) {
+                const cs = getComputedStyle(v);
+                if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') continue;
                 const r = v.getBoundingClientRect();
                 if (r.width < 120 || r.height < 120) continue;
-                const ix = Math.max(0, Math.min(r.right, cRect.right) - Math.max(r.left, cRect.left));
-                const iy = Math.max(0, Math.min(r.bottom, cRect.bottom) - Math.max(r.top, cRect.top));
+                const ix = Math.max(0, Math.min(r.right, vpRect.right) - Math.max(r.left, vpRect.left));
+                const iy = Math.max(0, Math.min(r.bottom, vpRect.bottom) - Math.max(r.top, vpRect.top));
                 const area = ix * iy;
-                if (area > bestArea) {
+                if (area > bestArea && ix > r.width * 0.35 && iy > r.height * 0.35) {
                     bestArea = area;
                     best = v;
                 }
             }
             return best;
         };
-        return pick(activeScope) || pick(container);
+        if (activeScope && activeScope !== container) {
+            return pick(activeScope);
+        }
+        return pick(container);
     }
 
     function getMediaPaneRect(container) {
