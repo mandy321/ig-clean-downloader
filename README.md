@@ -22,10 +22,12 @@ Most Instagram downloaders are either **ad-filled websites** that force you to p
 
 - **Untransformed Originals:** Automatically picks the highest `width × height` source (avoiding `stp`-resized thumbnails, with highest-bandwidth DASH fallback).
 - **Zero External Servers:** Nothing leaves your browser. No logins, no cookies sent anywhere, no ads.
-- **Frosted-Glass UI:** Blends into Instagram's dark & light layouts without cluttering your feed.
+- **Frosted-Glass Hover-Only UI:** Compact, subtle controls that appear only on media hover—giving you a clean, unobstructed view of every photo and video.
+- **1-Click Simple Mode & Customizer (`⚙` / `Shift+S`):** Toggle individual icons, Frame Stepper, and Pro Tools, or switch to **Simple Mode** in one click for a minimal viewer & downloader.
+- **In-Page Zoom Lightbox (`Z` or `Alt+Click`) & Keyboard Shortcuts:** Inspect untransformed full-resolution photos with 100% zoom & drag-to-pan, plus zero-UI playback/download shortcuts.
 - **Exact Frame Capture + Sharpest Frame Finder (`✨` / `✨Full`):** Scrub any Reel, Video Post, or Story frame-by-frame (`±0.04s`), or auto-scan a 5s/custom range (or the entire video) to find, compare, and save up to 30 sharpest frames as lossless `.png`.
-- **Tab-Audio Guard & Clean Feed (`⚙`):** Keep Instagram audio playing when switching tabs, always start unmuted, export `.webm` short clips (`🎬`), and optionally hide Sponsored/Suggested posts & feed Reels.
-- **Visual Carousel, Profile Bulk & DM Picker:** Preview every slide and video thumbnail in a clean grid before downloading one, several, or all.
+- **Tab-Audio Guard, Persistent Speed & Clean Feed (`⚙`):** Keep Instagram audio playing when switching tabs, remember volume & playback speed (`0.5x`–`2x`), export `.webm` short clips (`🎬`), and optionally hide Sponsored/Suggested posts & feed Reels.
+- **Visual Picker & Single `.zip` Bundles (`☁️`):** Preview every slide and video thumbnail in a clean grid before downloading one, several, all, or bundling Carousels & Highlights into a single `.zip` file.
 
 <!--
 📸 TIP: Add 2–3 screenshots or a short GIF here (e.g., in an `assets/` folder) to boost stars & installs:
@@ -66,19 +68,24 @@ Most Instagram downloaders are either **ad-filled websites** that force you to p
 - **1-Click Save & New-Tab Preview:**
   - Save (`↓`) or open in a new tab (`↗`) for **Posts, Carousels, Reels, Stories, Highlights, and HD Profile Pictures**.
 - **Video & Reel Playback Seekbar & Pro Tools (`⋯`):**
-  - Floating frosted-glass scrubber on video Posts, Reels, and Stories with **Play/Pause** (`▶` / `❚❚`), **Frame-Step** (`‹` / `›` ±`0.04s`), smooth timeline scrubbing, and live time readout.
+  - Hover-revealed frosted-glass scrubber on video Posts, Reels, and Stories with **Play/Pause** (`▶` / `❚❚`), optional **Frame-Step** (`‹` / `›` ±`0.04s`), smooth timeline scrubbing, live time readout, and **Settings (`⚙`)**.
+  - **1-Click Simple Mode (`⚙` → `Simple Mode`):** Instantly hides Frame Stepper, Pro Tools, and extra buttons—leaving only `↓`, `↗`, `☁️`, and a clean seekbar.
   - **Best & Sharpest Frame Finder (`✨` / `✨Full`):** Set `[` and `]` range markers (or scan the entire video with `✨Full`) to automatically score frames by sharpness, then preview, copy to clipboard, compare side-by-side, or save as lossless `.png`.
-  - **Short Clip Maker (`🎬`), Playback Speed (`0.5x`–`2x`), & Picture-in-Picture (`⧉`):** Export `.webm` clips from any timeline range, adjust playback speed, or pop out videos into PiP.
-  - Also supports right-click to toggle native HTML5 video controls, with automatic volume memory across videos.
-- **Playback, Audio & Clean Feed Settings (`⚙`):**
+  - **Short Clip Maker (`🎬`), Persistent Playback Speed (`0.5x`–`2x`) & Volume, & Picture-in-Picture (`⧉`):** Export `.webm` clips from any timeline range, keep your preferred volume and playback speed across videos, or pop out videos into PiP.
+  - Also supports right-click to toggle native HTML5 video controls.
+- **Full-Resolution Zoom Lightbox & Keyboard Shortcuts (Zero UI):**
+  - Press **`Z`** (or **`Alt+Click`** media) to open an in-page full-resolution lightbox with click-to-toggle `100%` zoom and drag-to-pan.
+  - **Shortcuts:** `Space` / `K` (Play/Pause) · `J` / `L` or `←` / `→` (Seek `±5s`) · `,` / `.` (Frame step) · `M` (Mute) · `D` (Download) · `Z` (Zoom) · `Shift+S` (Settings) · `Esc` (Close).
+- **Playback, Audio & Clean Feed Settings (`⚙` / `Shift+S` / Extension Menu):**
   - **Keep Audio Playing on Tab Switch:** Prevents Instagram from muting or pausing audio when you switch browser tabs.
   - **Always Start Unmuted** & **Watch Without Pausing** modes.
   - **Clean Feed Toggles:** Optionally hide Suggested/Sponsored posts and home-feed Reels.
+  - *Tip:* Even if you hide both Settings icons, you can always reopen Settings via **`Shift+S`** or **Tampermonkey/Violentmonkey → Customize Toolbar Icons**.
 - **Profile Bulk Grid & DM Media Support:**
   - **Profile Bulk Grid (`⬇ Bulk Grid`):** Lightweight header button to batch-open loaded profile posts in the Visual Picker with zero per-post DOM overhead.
   - **DM Media:** 1-click download button on photos and videos inside Direct Messages.
 - **Visual Media & Thumbnail Picker (`☁️`):**
-  - Clean modal showing all slides, videos, and thumbnails with **All / Photos / Videos** filters, **Side-by-Side Comparison**, **Audio-Only Download (`🎵`)**, **Clean Link & QR Code (`🔗`)**, **Select All**, **Download Selected**, **Download All**, **Save All Videos**, and **Save All Thumbnails**.
+  - Clean modal showing all slides, videos, and thumbnails with **All / Photos / Videos** filters, **Side-by-Side Comparison**, **Audio-Only Download (`🎵`)**, **Clean Link & QR Code (`🔗`)**, **Select All**, **Download Selected**, **Download All**, **📦 Download `.zip`** (single-file bundle for Carousels & Highlights), **Save All Videos**, and **Save All Thumbnails**.
 - **Story Power Tools:**
   - **Tagged Profiles (`@`):** Lists accounts tagged or mentioned in the current Story/Highlight with clickable profile links.
   - **Auto-Skip "View Story" Gate:** Automatically clicks Instagram's *"View story"* prompt when opening story links.
@@ -120,6 +127,10 @@ Most Instagram downloaders are either **ad-filled websites** that force you to p
 </details>
 
 ---
+
+## Thanks & Credits
+
+A huge thank-you to everyone who tested **IG Clean Downloader**, shared screenshots, reported layout edge cases, and suggested improvements—your feedback directly shaped features like hover-only controls, Simple Mode, keyboard shortcuts, zoom lightbox, and `.zip` bundles.
 
 ## Support & License
 
