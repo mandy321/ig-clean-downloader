@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         IG Clean Downloader (HQ Media, Thumbnails, Avatars & Picker)
 // @namespace    https://github.com/mandy321/ig-clean-downloader
-// @version      1.8.23
+// @version      1.8.24
 // @author       mandy321
 // @license      MIT
 // @description  Download & preview Instagram's highest-quality Photos, Reels, Carousels, Stories, Highlights, Thumbnails, Short Clips & Sharpest/Exact Video Frames — plus Tab-Audio Guard, Clean Feed, Profile Bulk Grid, DM Media & Visual Picker, with zero ads or tracking.
@@ -3483,16 +3483,43 @@
         resetBtn.type = 'button';
         resetBtn.className = 'ig-clean-modal-btn';
         resetBtn.textContent = 'Reset All';
+        resetBtn.style.marginRight = 'auto';
 
-        const simpleBtn = document.createElement('button');
-        simpleBtn.type = 'button';
-        simpleBtn.className = 'ig-clean-modal-btn';
-        simpleBtn.title = 'Keep only Download, New Tab, Picker & clean Seekbar with Settings';
-        simpleBtn.textContent = 'Simple Mode';
-        simpleBtn.style.marginRight = 'auto';
+        const SIMPLE_MODE_KEY = 'ig_clean_simple_mode_v1';
+        const SIMPLE_BACKUP_KEY = 'ig_clean_simple_backup_v1';
+        const readStore = (k, fb) => {
+            try {
+                if (typeof GM_getValue === 'function') return GM_getValue(k, fb);
+                if (typeof localStorage !== 'undefined') {
+                    const raw = localStorage.getItem(k);
+                    return raw === null ? fb : JSON.parse(raw);
+                }
+            } catch (_) { }
+            return fb;
+        };
+        const writeStore = (k, v) => {
+            try {
+                if (typeof GM_setValue === 'function') GM_setValue(k, v);
+                else if (typeof localStorage !== 'undefined') localStorage.setItem(k, JSON.stringify(v));
+            } catch (_) { }
+        };
 
         const draftFeatures = { ...featurePrefs };
         const featCheckboxes = new Map();
+
+        const simpleBar = document.createElement('label');
+        simpleBar.className = 'ig-clean-settings-row';
+        simpleBar.style.cssText = 'margin:0;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.03);cursor:pointer;';
+        simpleBar.innerHTML = `
+            <input type="checkbox" ${readStore(SIMPLE_MODE_KEY, false) ? 'checked' : ''} />
+            <div class="ig-clean-settings-text">
+                <div class="ig-clean-settings-title">Simple Mode</div>
+                <div class="ig-clean-settings-note">Keep only Download, New Tab, Picker & clean Seekbar (toggle off to restore previous setup)</div>
+            </div>
+        `;
+        const simpleToggle = simpleBar.querySelector('input');
+        modal.insertBefore(simpleBar, list);
+
         const tabBar = document.createElement('div');
         tabBar.style.cssText = 'display:flex;gap:6px;padding:8px 14px 4px;border-bottom:1px solid rgba(255,255,255,0.1);';
         const tabFeatBtn = document.createElement('button');
@@ -3553,16 +3580,49 @@
                 const fcb = featCheckboxes.get(fp.key);
                 if (fcb) fcb.checked = fp.defaultVal;
             }
+            simpleToggle.checked = false;
+            writeStore(SIMPLE_MODE_KEY, false);
             renderReorderRows();
         });
 
-        simpleBtn.addEventListener('click', () => {
-            const simpleIcons = new Set(['media', 'newtab', 'all', 'seekbar']);
-            for (const p of ICON_PREFS) draft[p.key] = simpleIcons.has(p.key);
-            draftOrder = ['media', 'newtab', 'all', ...DEFAULT_TOOLBAR_ORDER.filter(k => !simpleIcons.has(k))];
-            draftFeatures.seekbarFrameStep = false;
-            draftFeatures.seekbarProTools = false;
-            draftFeatures.seekbarSettingsBtn = true;
+        simpleToggle.addEventListener('change', () => {
+            if (simpleToggle.checked) {
+                writeStore(SIMPLE_BACKUP_KEY, JSON.stringify({
+                    iconPrefs: { ...iconPrefs },
+                    iconOrder: [...iconOrder],
+                    featurePrefs: { ...featurePrefs }
+                }));
+                writeStore(SIMPLE_MODE_KEY, true);
+                const simpleIcons = new Set(['media', 'newtab', 'all', 'seekbar']);
+                for (const p of ICON_PREFS) draft[p.key] = simpleIcons.has(p.key);
+                draftOrder = ['media', 'newtab', 'all', ...DEFAULT_TOOLBAR_ORDER.filter(k => !simpleIcons.has(k))];
+                draftFeatures.seekbarFrameStep = false;
+                draftFeatures.seekbarProTools = false;
+                draftFeatures.seekbarSettingsBtn = true;
+            } else {
+                writeStore(SIMPLE_MODE_KEY, false);
+                let restored = null;
+                try {
+                    const raw = readStore(SIMPLE_BACKUP_KEY, null);
+                    restored = typeof raw === 'string' ? JSON.parse(raw) : raw;
+                } catch (_) { }
+                for (const p of ICON_PREFS) {
+                    draft[p.key] = restored?.iconPrefs && typeof restored.iconPrefs[p.key] === 'boolean'
+                        ? restored.iconPrefs[p.key]
+                        : true;
+                }
+                draftOrder = Array.isArray(restored?.iconOrder)
+                    ? restored.iconOrder.filter(k => DEFAULT_TOOLBAR_ORDER.includes(k))
+                    : [...DEFAULT_TOOLBAR_ORDER];
+                for (const k of DEFAULT_TOOLBAR_ORDER) {
+                    if (!draftOrder.includes(k)) draftOrder.push(k);
+                }
+                for (const fp of FEATURE_PREFS) {
+                    draftFeatures[fp.key] = restored?.featurePrefs && typeof restored.featurePrefs[fp.key] === 'boolean'
+                        ? restored.featurePrefs[fp.key]
+                        : fp.defaultVal;
+                }
+            }
             for (const [k, fcb] of featCheckboxes.entries()) {
                 fcb.checked = Boolean(draftFeatures[k]);
             }
@@ -3570,14 +3630,6 @@
             saveIconPrefs(draft, draftOrder);
             saveFeaturePrefs(draftFeatures);
             refreshAllToolbars();
-            simpleBtn.textContent = '✓ Simple Mode Applied';
-            simpleBtn.classList.add('primary');
-            setTimeout(() => {
-                if (simpleBtn.isConnected) {
-                    simpleBtn.textContent = 'Simple Mode';
-                    simpleBtn.classList.remove('primary');
-                }
-            }, 1800);
         });
 
         list.style.display = 'none';
@@ -3611,7 +3663,7 @@
             closeModals();
         });
 
-        footer.append(resetBtn, simpleBtn, cancelBtn, saveBtn);
+        footer.append(resetBtn, cancelBtn, saveBtn);
         modal.appendChild(footer);
         backdrop.appendChild(modal);
         document.body.appendChild(backdrop);
