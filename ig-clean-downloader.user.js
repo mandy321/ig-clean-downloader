@@ -1199,7 +1199,8 @@
         const { ul, slides } = getCarouselInfo(container);
         if (!ul || slides.length <= 1) return container;
 
-        const vpRect = ul.parentElement?.getBoundingClientRect() || container.getBoundingClientRect();
+        const vp = getCarouselViewport(container, ul);
+        const vpRect = vp?.getBoundingClientRect() || getMediaPaneRect(container) || container.getBoundingClientRect();
         const vpCenter = (vpRect.left + vpRect.right) / 2;
         let closest = slides[0];
         let minDist = Infinity;
@@ -3699,23 +3700,20 @@
             let bestArea = 0;
             for (const v of root.querySelectorAll('video')) {
                 const cs = getComputedStyle(v);
-                if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') continue;
+                if (cs.display === 'none' || cs.visibility === 'hidden') continue;
                 const r = v.getBoundingClientRect();
                 if (r.width < 120 || r.height < 120) continue;
                 const ix = Math.max(0, Math.min(r.right, vpRect.right) - Math.max(r.left, vpRect.left));
                 const iy = Math.max(0, Math.min(r.bottom, vpRect.bottom) - Math.max(r.top, vpRect.top));
                 const area = ix * iy;
-                if (area > bestArea && ix > r.width * 0.35 && iy > r.height * 0.35) {
+                if (area > bestArea && ix >= r.width * 0.5 && iy >= r.height * 0.5) {
                     bestArea = area;
                     best = v;
                 }
             }
             return best;
         };
-        if (activeScope && activeScope !== container) {
-            return pick(activeScope);
-        }
-        return pick(container);
+        return pick(activeScope) || pick(container);
     }
 
     function getMediaPaneRect(container) {
