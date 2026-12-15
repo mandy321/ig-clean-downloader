@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         IG Clean Downloader (HQ Media, Thumbnails, Avatars & Picker)
 // @namespace    https://github.com/mandy321/ig-clean-downloader
-// @version      1.8.18
+// @version      1.8.19
 // @author       mandy321
 // @license      MIT
 // @description  Download & preview Instagram's highest-quality Photos, Reels, Carousels, Stories, Highlights, Thumbnails, Short Clips & Sharpest/Exact Video Frames — plus Tab-Audio Guard, Clean Feed, Profile Bulk Grid, DM Media & Visual Picker, with zero ads or tracking.
@@ -84,6 +84,8 @@
 
     let cachedTokens = null;
     let savedVolume = typeof GM_getValue === 'function' ? GM_getValue('ig_clean_volume', 1) : 1;
+    let savedSpeed = typeof GM_getValue === 'function' ? Number(GM_getValue('ig_clean_speed', 1)) : 1;
+    if (!Number.isFinite(savedSpeed) || savedSpeed < 0.25 || savedSpeed > 4) savedSpeed = 1;
     const pageWin = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
 
     // -------------------------------------------------------------------------
@@ -329,7 +331,7 @@
                 if (!trimmed || (trimmed[0] !== '{' && trimmed[0] !== '[')) continue;
                 try {
                     results.push(JSON.parse(trimmed));
-                } catch (_) {}
+                } catch (_) { }
             }
             return results;
         }
@@ -364,9 +366,9 @@
             try {
                 const url = resolveRequestUrl(args[0]);
                 if (isIgApiUrl(url)) {
-                    res.clone().text().then(safeParseAndIndex).catch(() => {});
+                    res.clone().text().then(safeParseAndIndex).catch(() => { });
                 }
-            } catch (_) {}
+            } catch (_) { }
             return res;
         };
     }
@@ -383,7 +385,7 @@
                 if (isIgApiUrl(this._igUrl)) {
                     safeParseAndIndex(this.responseText);
                 }
-            } catch (_) {}
+            } catch (_) { }
         });
         return origSend.apply(this, arguments);
     };
@@ -549,7 +551,7 @@
                             if (val && typeof val === 'object') stack.push(val);
                         }
                     }
-                } catch (_) {}
+                } catch (_) { }
             }
         });
 
@@ -561,7 +563,7 @@
             if (!lsd && typeof pageWin.require === 'function') {
                 lsd = pageWin.require('LSD')?.token || null;
             }
-        } catch (_) {}
+        } catch (_) { }
 
         if (!fbDtsg) fbDtsg = document.querySelector('input[name="fb_dtsg"]')?.value || '';
         if (!lsd) lsd = document.querySelector('input[name="lsd"]')?.value || '';
@@ -682,7 +684,7 @@
                 });
                 fetchAttemptedOk = true;
                 if (res.ok) responseText = await res.text();
-            } catch (_) {}
+            } catch (_) { }
         }
 
         if (!fetchAttemptedOk && !responseText && typeof GM_xmlhttpRequest === 'function') {
@@ -745,7 +747,7 @@
                     indexMediaObject(gqlItem);
                     return mediaByCode.get(shortcode) || gqlItem;
                 }
-            } catch (_) {}
+            } catch (_) { }
 
             // 2. Secondary: REST /api/v1/media/{mediaId}/info/
             const mediaId = shortcodeToId(shortcode);
@@ -761,7 +763,7 @@
                         const found = data?.items?.[0] || mediaByCode.get(shortcode) || mediaById.get(mediaId);
                         if (hasUsableMedia(found)) return found;
                     }
-                } catch (_) {}
+                } catch (_) { }
             }
 
             // 3. Tertiary: Fetch permalink HTML and extract embedded SSR JSON (immune to doc_id rotation)
@@ -777,7 +779,7 @@
                     const hit = mediaByCode.get(shortcode) || (mediaId ? mediaById.get(mediaId) : null);
                     if (hasUsableMedia(hit)) return hit;
                 }
-            } catch (_) {}
+            } catch (_) { }
 
             return mediaByCode.get(shortcode) || null;
         })();
@@ -815,7 +817,7 @@
             }
             const metaId = doc.querySelector('meta[property="instapp:owner_user_id"]')?.getAttribute('content');
             if (/^\d+$/.test(metaId || '')) return { id: metaId, pk: metaId, username };
-        } catch (_) {}
+        } catch (_) { }
         return null;
     }
 
@@ -844,7 +846,7 @@
                             userId = user.id || user.pk;
                         }
                     }
-                } catch (_) {}
+                } catch (_) { }
             }
 
             if (!userId) {
@@ -874,7 +876,7 @@
                         indexMediaObject(user);
                         userId = user.pk || user.id;
                     }
-                } catch (_) {}
+                } catch (_) { }
             }
 
             if (userId && !user?.hd_profile_pic_url_info?.url) {
@@ -895,7 +897,7 @@
                         indexMediaObject(gqlUser);
                         return { ...user, ...gqlUser };
                     }
-                } catch (_) {}
+                } catch (_) { }
 
                 try {
                     const infoRes = await fetcher(`/api/v1/users/${userId}/info/`, {
@@ -909,7 +911,7 @@
                             return { ...user, ...infoJson.user };
                         }
                     }
-                } catch (_) {}
+                } catch (_) { }
             }
 
             return user;
@@ -959,7 +961,7 @@
                     const items = gql?.data?.xdt_api__v1__feed__reels_media?.reels_media?.[0]?.items;
                     if (Array.isArray(items) && items.length) return items;
                 }
-            } catch (_) {}
+            } catch (_) { }
 
             // 2. Fallback: REST /api/v1/feed/reels_media/
             try {
@@ -973,7 +975,7 @@
                     const tray = data?.reels?.[reelId]?.items || data?.reels_media?.[0]?.items || null;
                     if (Array.isArray(tray) && tray.length) return tray;
                 }
-            } catch (_) {}
+            } catch (_) { }
 
             return null;
         })();
@@ -1020,7 +1022,7 @@
                 let pathname = rawHref;
                 try {
                     pathname = new URL(rawHref, location.origin).pathname;
-                } catch (_) {}
+                } catch (_) { }
                 if (pathname.startsWith('/') && !/^\/(?:[^/]+\/)?(?:p|reel|reels|explore)\//.test(pathname)) return false;
             }
             const alt = (img.getAttribute('alt') || '').toLowerCase();
@@ -1068,7 +1070,7 @@
                 const m3d = tf.match(/matrix3d\((?:[^,]+,){12}\s*([-\d.]+),/);
                 if (m3d?.[1]) return parseFloat(m3d[1]);
             }
-        } catch (_) {}
+        } catch (_) { }
         return null;
     }
 
@@ -1109,7 +1111,7 @@
                     vpEl = walk;
                     break;
                 }
-            } catch (_) {}
+            } catch (_) { }
             walk = walk.parentElement;
         }
         return vpEl;
@@ -1284,7 +1286,7 @@
                 const num = decoded.match(/\d{10,}/)?.[0];
                 if (num) return num;
             }
-        } catch (_) {}
+        } catch (_) { }
         const pathMatch = url.match(/\/(\d{8,})_/);
         return pathMatch?.[1] || null;
     }
@@ -1601,7 +1603,7 @@
                 await navigator.clipboard.writeText(cleanUrl);
                 e.target.textContent = 'Copied!';
                 setTimeout(() => { e.target.textContent = 'Copy Clean Link'; }, 1200);
-            } catch (_) {}
+            } catch (_) { }
         };
         backdrop.querySelector('.ig-clean-modal-close').onclick = () => backdrop.remove();
         backdrop.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.remove(); });
@@ -1625,7 +1627,7 @@
             rec.onstop = () => {
                 const out = new Blob(chunks, { type: 'audio/webm' });
                 triggerBlobDownload(out, `${baseName || 'ig_audio'}.webm`);
-                audioCtx.close().catch(() => {});
+                audioCtx.close().catch(() => { });
             };
             rec.start();
             src.start(0);
@@ -1682,6 +1684,12 @@
         dlAllBtn.className = 'ig-clean-modal-btn';
         dlAllBtn.textContent = 'Download All';
 
+        const dlZipBtn = document.createElement('button');
+        dlZipBtn.type = 'button';
+        dlZipBtn.className = 'ig-clean-modal-btn';
+        dlZipBtn.textContent = '📦 Download .zip';
+        dlZipBtn.title = 'Bundle selected (or all) items into a single .zip file';
+
         const compareBtn = document.createElement('button');
         compareBtn.type = 'button';
         compareBtn.className = 'ig-clean-modal-btn';
@@ -1736,6 +1744,7 @@
         actions.appendChild(selectAllLabel);
         actions.appendChild(dlSelectedBtn);
         actions.appendChild(dlAllBtn);
+        if (entries.length > 1) actions.appendChild(dlZipBtn);
         if (entries.some(e => e.isVideo)) actions.appendChild(dlAllVideosBtn);
         if (entries.some(e => e.thumbUrl)) actions.appendChild(dlAllThumbsBtn);
         actions.appendChild(compareBtn);
@@ -1863,6 +1872,13 @@
             batchSave(chosen);
         });
         dlAllBtn.addEventListener('click', () => batchSave(entries));
+        dlZipBtn.addEventListener('click', async () => {
+            const chosen = entries.filter((_, i) => checkboxes[i].checked);
+            const targetList = chosen.length ? chosen : entries;
+            if (!targetList.length) return;
+            const zipBase = (title || 'ig_clean_bundle').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '') || 'ig_clean_bundle';
+            await downloadEntriesAsZip(targetList, `${zipBase}.zip`, dlZipBtn);
+        });
         dlAllVideosBtn.addEventListener('click', () => {
             const videoEntries = entries.filter(e => e.isVideo);
             if (!videoEntries.length) return alert('No videos found.');
@@ -2030,7 +2046,262 @@
         return { video, imgs: allImgs, bestImgUrl, videoSrc, thumbUrl: video?.poster || bestImgUrl };
     }
 
+    const CRC32_TABLE = (() => {
+        const tbl = new Uint32Array(256);
+        for (let i = 0; i < 256; i++) {
+            let c = i;
+            for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+            tbl[i] = c >>> 0;
+        }
+        return tbl;
+    })();
+
+    function crc32Bytes(bytes) {
+        let crc = 0xffffffff;
+        for (let i = 0; i < bytes.length; i++) {
+            crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+        }
+        return (crc ^ 0xffffffff) >>> 0;
+    }
+
+    function buildZipBlob(files) {
+        const enc = new TextEncoder();
+        const localParts = [];
+        const centralParts = [];
+        let offset = 0;
+        const now = new Date();
+        const dosTime = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)) & 0xffff;
+        const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xffff;
+
+        for (const f of files) {
+            const nameBytes = enc.encode(f.name);
+            const data = f.bytes;
+            const crc = crc32Bytes(data);
+
+            const lfh = new ArrayBuffer(30 + nameBytes.length);
+            const lv = new DataView(lfh);
+            lv.setUint32(0, 0x04034b50, true);
+            lv.setUint16(4, 20, true);
+            lv.setUint16(6, 0x0800, true);
+            lv.setUint16(8, 0, true);
+            lv.setUint16(10, dosTime, true);
+            lv.setUint16(12, dosDate, true);
+            lv.setUint32(14, crc, true);
+            lv.setUint32(18, data.length, true);
+            lv.setUint32(22, data.length, true);
+            lv.setUint16(26, nameBytes.length, true);
+            lv.setUint16(28, 0, true);
+            new Uint8Array(lfh, 30).set(nameBytes);
+
+            localParts.push(new Uint8Array(lfh), data);
+
+            const cdh = new ArrayBuffer(46 + nameBytes.length);
+            const cv = new DataView(cdh);
+            cv.setUint32(0, 0x02014b50, true);
+            cv.setUint16(4, 20, true);
+            cv.setUint16(6, 20, true);
+            cv.setUint16(8, 0x0800, true);
+            cv.setUint16(10, 0, true);
+            cv.setUint16(12, dosTime, true);
+            cv.setUint16(14, dosDate, true);
+            cv.setUint32(16, crc, true);
+            cv.setUint32(20, data.length, true);
+            cv.setUint32(24, data.length, true);
+            cv.setUint16(28, nameBytes.length, true);
+            cv.setUint16(30, 0, true);
+            cv.setUint16(32, 0, true);
+            cv.setUint16(34, 0, true);
+            cv.setUint16(36, 0, true);
+            cv.setUint32(38, 0, true);
+            cv.setUint32(42, offset, true);
+            new Uint8Array(cdh, 46).set(nameBytes);
+
+            centralParts.push(new Uint8Array(cdh));
+            offset += 30 + nameBytes.length + data.length;
+        }
+
+        const centralSize = centralParts.reduce((s, p) => s + p.length, 0);
+        const eocd = new ArrayBuffer(22);
+        const ev = new DataView(eocd);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(4, 0, true);
+        ev.setUint16(6, 0, true);
+        ev.setUint16(8, files.length, true);
+        ev.setUint16(10, files.length, true);
+        ev.setUint32(12, centralSize, true);
+        ev.setUint32(16, offset, true);
+        ev.setUint16(20, 0, true);
+
+        return new Blob([...localParts, ...centralParts, new Uint8Array(eocd)], { type: 'application/zip' });
+    }
+
+    async function fetchBytesForZip(url) {
+        try {
+            const res = await fetch(url);
+            if (res.ok) return new Uint8Array(await res.arrayBuffer());
+        } catch (_) { }
+        if (typeof GM_xmlhttpRequest === 'function') {
+            return await new Promise((resolve, reject) => {
+                GM_xmlhttpRequest({
+                    method: 'GET',
+                    url,
+                    responseType: 'arraybuffer',
+                    onload: (resp) => {
+                        if (resp.status >= 200 && resp.status < 300 && resp.response) {
+                            resolve(new Uint8Array(resp.response));
+                        } else {
+                            reject(new Error(`HTTP ${resp.status}`));
+                        }
+                    },
+                    onerror: () => reject(new Error('Network error'))
+                });
+            });
+        }
+        throw new Error('Could not fetch file for ZIP');
+    }
+
+    async function downloadEntriesAsZip(entries, zipFilename, btn) {
+        const origText = btn?.textContent || '📦 Download .zip';
+        if (btn) btn.disabled = true;
+        try {
+            const files = [];
+            const usedNames = new Set();
+            for (let i = 0; i < entries.length; i++) {
+                const entry = entries[i];
+                if (btn) btn.textContent = `Zipping ${i + 1}/${entries.length}...`;
+                try {
+                    const bytes = await fetchBytesForZip(entry.url);
+                    let name = entry.filename || `item_${i + 1}.${entry.isVideo ? 'mp4' : 'jpg'}`;
+                    if (usedNames.has(name)) {
+                        const dot = name.lastIndexOf('.');
+                        name = dot > 0 ? `${name.slice(0, dot)}_${i + 1}${name.slice(dot)}` : `${name}_${i + 1}`;
+                    }
+                    usedNames.add(name);
+                    files.push({ name, bytes });
+                } catch (err) {
+                    console.warn('[IG Clean] ZIP skip:', entry.url, err);
+                }
+            }
+            if (!files.length) return alert('Could not fetch any media files for ZIP.');
+            const zipBlob = buildZipBlob(files);
+            const blobUrl = URL.createObjectURL(zipBlob);
+            const a = document.createElement('a');
+            a.href = blobUrl;
+            a.download = zipFilename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+            closeModals();
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = origText;
+            }
+        }
+    }
+
+    function openZoomLightbox(url, isVideo, filename) {
+        if (!url) return;
+        closeModals();
+        const backdrop = document.createElement('div');
+        backdrop.className = 'ig-clean-modal-backdrop ig-clean-zoom-backdrop';
+        backdrop.addEventListener('click', (e) => {
+            if (e.target === backdrop) closeModals();
+        });
+
+        const bar = document.createElement('div');
+        bar.className = 'ig-clean-zoom-bar';
+
+        const dlBtn = document.createElement('button');
+        dlBtn.type = 'button';
+        dlBtn.className = 'ig-clean-modal-btn primary';
+        dlBtn.textContent = '↓ Download';
+        dlBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            downloadFile(url, filename || `ig_clean_${Date.now()}.${isVideo ? 'mp4' : 'jpg'}`);
+        });
+
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'ig-clean-modal-btn';
+        closeBtn.textContent = '✕';
+        closeBtn.title = 'Close (Esc)';
+        closeBtn.addEventListener('click', closeModals);
+
+        bar.append(dlBtn, closeBtn);
+        backdrop.appendChild(bar);
+
+        if (isVideo) {
+            const vid = document.createElement('video');
+            vid.className = 'ig-clean-zoom-media';
+            vid.src = url;
+            vid.controls = true;
+            vid.autoplay = true;
+            vid.loop = true;
+            vid.playsInline = true;
+            vid.volume = Math.min(1, Math.max(0, savedVolume));
+            vid.playbackRate = savedSpeed || 1;
+            vid.addEventListener('click', (e) => e.stopPropagation());
+            backdrop.appendChild(vid);
+        } else {
+            const stage = document.createElement('div');
+            stage.className = 'ig-clean-zoom-stage';
+            const img = document.createElement('img');
+            img.className = 'ig-clean-zoom-img';
+            img.src = url;
+            img.draggable = false;
+            let zoomed = false;
+            let dragging = false;
+            let moved = false;
+            let startX = 0, startY = 0, panX = 0, panY = 0;
+
+            const applyTransform = () => {
+                img.style.transform = zoomed ? `translate(${panX}px, ${panY}px)` : '';
+            };
+
+            img.addEventListener('mousedown', (e) => {
+                if (!zoomed || e.button !== 0) return;
+                dragging = true;
+                moved = false;
+                startX = e.clientX - panX;
+                startY = e.clientY - panY;
+                img.style.cursor = 'grabbing';
+            });
+            window.addEventListener('mousemove', (e) => {
+                if (!dragging) return;
+                moved = true;
+                panX = e.clientX - startX;
+                panY = e.clientY - startY;
+                applyTransform();
+            });
+            window.addEventListener('mouseup', () => {
+                if (!dragging) return;
+                dragging = false;
+                img.style.cursor = zoomed ? 'grab' : 'zoom-in';
+            });
+            img.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (moved) { moved = false; return; }
+                zoomed = !zoomed;
+                panX = 0;
+                panY = 0;
+                img.classList.toggle('is-100', zoomed);
+                img.style.cursor = zoomed ? 'grab' : 'zoom-in';
+                applyTransform();
+            });
+            stage.addEventListener('click', (e) => {
+                if (e.target === stage) closeModals();
+            });
+            stage.appendChild(img);
+            backdrop.appendChild(stage);
+        }
+
+        document.body.appendChild(backdrop);
+    }
+
     function dispatchResolvedUrls({ videoUrl, imageUrl, mode, baseName }) {
+        if (mode === 'zoom') return openZoomLightbox(videoUrl || imageUrl, Boolean(videoUrl), `${baseName}.${videoUrl ? 'mp4' : 'jpg'}`);
         if (mode === 'thumb_newtab') return openUrlInNewTab(imageUrl);
         if (mode === 'newtab') return openUrlInNewTab(videoUrl || imageUrl);
         if (mode === 'thumb') return downloadFile(imageUrl, `${baseName}_thumb.jpg`);
@@ -2554,7 +2825,7 @@
         };
 
         video.currentTime = t0;
-        await video.play().catch(() => {});
+        await video.play().catch(() => { });
         recorder.start();
         let rafId = 0;
         const draw = () => {
@@ -2745,22 +3016,33 @@
         if (!video || video.dataset.igVideoEnhanced) return;
         video.dataset.igVideoEnhanced = '1';
 
-        const applySavedVolume = () => {
+        const applySavedMediaState = () => {
             if (isFeatureEnabled('alwaysStartUnmuted')) {
                 video.muted = false;
             }
             if (typeof savedVolume === 'number' && !isNaN(savedVolume)) {
                 video.volume = Math.min(1, Math.max(0, savedVolume));
             }
+            if (typeof savedSpeed === 'number' && Number.isFinite(savedSpeed) && savedSpeed >= 0.25 && savedSpeed <= 4) {
+                if (video.playbackRate !== savedSpeed) video.playbackRate = savedSpeed;
+            }
         };
-        applySavedVolume();
-        video.addEventListener('play', applySavedVolume);
-        video.addEventListener('loadedmetadata', applySavedVolume);
+        applySavedMediaState();
+        video.addEventListener('play', applySavedMediaState);
+        video.addEventListener('loadedmetadata', applySavedMediaState);
 
         video.addEventListener('volumechange', () => {
-            if (!video.muted && typeof GM_setValue === 'function') {
+            if (!video.muted) {
                 savedVolume = video.volume;
-                GM_setValue('ig_clean_volume', savedVolume);
+                if (typeof GM_setValue === 'function') GM_setValue('ig_clean_volume', savedVolume);
+                else if (typeof localStorage !== 'undefined') localStorage.setItem('ig_clean_volume', String(savedVolume));
+            }
+        });
+        video.addEventListener('ratechange', () => {
+            if (Number.isFinite(video.playbackRate) && video.playbackRate > 0) {
+                savedSpeed = video.playbackRate;
+                if (typeof GM_setValue === 'function') GM_setValue('ig_clean_speed', savedSpeed);
+                else if (typeof localStorage !== 'undefined') localStorage.setItem('ig_clean_speed', String(savedSpeed));
             }
         });
 
@@ -2828,7 +3110,11 @@
         { key: 'watchWithoutPausing', label: 'Story / Reel Watch Without Pausing', defaultVal: false, note: 'Prevents auto-advance or blur-pause while inspecting' },
         { key: 'hideSuggestedAndAds', label: 'Clean Feed: Hide Suggested & Sponsored', defaultVal: false, note: 'Hides Suggested for you & Sponsored posts in feed' },
         { key: 'hideFeedReels', label: 'Clean Feed: Hide Reels in Home Feed', defaultVal: false, note: 'Hides Reels cards from the main home feed' },
-        { key: 'enableDmSupport', label: 'DM / Ephemeral Media Support', defaultVal: true, note: 'Adds download pill to Direct Message media' }
+        { key: 'enableDmSupport', label: 'DM / Ephemeral Media Support', defaultVal: true, note: 'Adds download pill to Direct Message media' },
+        { key: 'seekbarFrameStep', label: 'Seekbar: Frame Stepper (‹ / ›)', defaultVal: true, note: 'Show previous/next frame buttons on video seekbar' },
+        { key: 'seekbarProTools', label: 'Seekbar: Pro Tools (Clips, Sharpest, Speed, PiP)', defaultVal: true, note: 'Show ⋯ button for Short Clips, Sharpest/Focus Frames, Speed & PiP' },
+        { key: 'seekbarSettingsBtn', label: 'Seekbar: Settings Icon', defaultVal: true, note: 'Show gear icon on video seekbar to open Settings' },
+        { key: 'enableKeyboardShortcuts', label: 'Keyboard Shortcuts (Zero UI)', defaultVal: true, note: 'Space/K play, J/L seek, ,/. frame-step, M mute, D download, Z zoom, Shift+S settings' }
     ];
 
     function loadFeaturePrefs() {
@@ -2848,7 +3134,7 @@
                     defaults.sharpestWindowSec = Math.min(60, Math.round(parsed.sharpestWindowSec));
                 }
             }
-        } catch (_) {}
+        } catch (_) { }
         return defaults;
     }
 
@@ -2862,7 +3148,7 @@
             const serialized = JSON.stringify(featurePrefs);
             if (typeof GM_setValue === 'function') GM_setValue(FEATURE_PREFS_KEY, serialized);
             else if (typeof localStorage !== 'undefined') localStorage.setItem(FEATURE_PREFS_KEY, serialized);
-        } catch (_) {}
+        } catch (_) { }
         applyCleanFeedRules();
     }
 
@@ -2935,7 +3221,7 @@
                     if (typeof parsed[p.key] === 'boolean') defaults[p.key] = parsed[p.key];
                 }
             }
-        } catch (_) {}
+        } catch (_) { }
         return defaults;
     }
 
@@ -2957,7 +3243,7 @@
                     return valid;
                 }
             }
-        } catch (_) {}
+        } catch (_) { }
         return [...DEFAULT_TOOLBAR_ORDER];
     }
 
@@ -2981,7 +3267,7 @@
                 localStorage.setItem(ICON_PREFS_KEY, serialized);
                 localStorage.setItem(ICON_ORDER_KEY, serializedOrder);
             }
-        } catch (_) {}
+        } catch (_) { }
     }
 
     function refreshAllToolbars() {
@@ -3175,16 +3461,16 @@
         resetBtn.type = 'button';
         resetBtn.className = 'ig-clean-modal-btn';
         resetBtn.textContent = 'Reset All';
-        resetBtn.style.marginRight = 'auto';
-        resetBtn.addEventListener('click', () => {
-            for (const p of ICON_PREFS) {
-                draft[p.key] = true;
-            }
-            draftOrder = [...DEFAULT_TOOLBAR_ORDER];
-            renderReorderRows();
-        });
+
+        const simpleBtn = document.createElement('button');
+        simpleBtn.type = 'button';
+        simpleBtn.className = 'ig-clean-modal-btn';
+        simpleBtn.title = 'Keep only Download, New Tab, Picker & clean Seekbar with Settings';
+        simpleBtn.textContent = 'Simple Mode';
+        simpleBtn.style.marginRight = 'auto';
 
         const draftFeatures = { ...featurePrefs };
+        const featCheckboxes = new Map();
         const tabBar = document.createElement('div');
         tabBar.style.cssText = 'display:flex;gap:6px;padding:8px 14px 4px;border-bottom:1px solid rgba(255,255,255,0.1);';
         const tabFeatBtn = document.createElement('button');
@@ -3228,12 +3514,38 @@
                     <div class="ig-clean-settings-note">${fp.note}</div>
                 </div>
             `;
-            row.querySelector('input').addEventListener('change', (e) => {
+            const fcb = row.querySelector('input');
+            featCheckboxes.set(fp.key, fcb);
+            fcb.addEventListener('change', (e) => {
                 draftFeatures[fp.key] = e.target.checked;
             });
             featList.appendChild(row);
         });
         modal.appendChild(featList);
+
+        resetBtn.addEventListener('click', () => {
+            for (const p of ICON_PREFS) draft[p.key] = true;
+            draftOrder = [...DEFAULT_TOOLBAR_ORDER];
+            for (const fp of FEATURE_PREFS) {
+                draftFeatures[fp.key] = fp.defaultVal;
+                const fcb = featCheckboxes.get(fp.key);
+                if (fcb) fcb.checked = fp.defaultVal;
+            }
+            renderReorderRows();
+        });
+
+        simpleBtn.addEventListener('click', () => {
+            const simpleIcons = new Set(['media', 'newtab', 'all', 'seekbar']);
+            for (const p of ICON_PREFS) draft[p.key] = simpleIcons.has(p.key);
+            draftOrder = ['media', 'newtab', 'all', ...DEFAULT_TOOLBAR_ORDER.filter(k => !simpleIcons.has(k))];
+            draftFeatures.seekbarFrameStep = false;
+            draftFeatures.seekbarProTools = false;
+            draftFeatures.seekbarSettingsBtn = true;
+            for (const [k, fcb] of featCheckboxes.entries()) {
+                fcb.checked = Boolean(draftFeatures[k]);
+            }
+            renderReorderRows();
+        });
 
         list.style.display = 'none';
         tabFeatBtn.onclick = () => {
@@ -3266,7 +3578,7 @@
             closeModals();
         });
 
-        footer.append(resetBtn, cancelBtn, saveBtn);
+        footer.append(resetBtn, simpleBtn, cancelBtn, saveBtn);
         modal.appendChild(footer);
         backdrop.appendChild(modal);
         document.body.appendChild(backdrop);
@@ -3316,6 +3628,32 @@
         return pick(activeScope) || pick(container);
     }
 
+    function getMediaPaneRect(container) {
+        if (!container) return null;
+        const cRect = container.getBoundingClientRect();
+        const { ul } = getCarouselInfo(container);
+        if (ul) {
+            const vp = getCarouselViewport(container, ul);
+            const r = vp?.getBoundingClientRect();
+            if (r && r.width >= 180 && r.height >= 180) return r;
+        }
+        let bestRect = null;
+        let bestArea = 0;
+        const candidates = [...getPostImages(container), ...container.querySelectorAll('video')];
+        for (const el of candidates) {
+            const r = el.getBoundingClientRect();
+            if (r.width < 180 || r.height < 180) continue;
+            const ix = Math.max(0, Math.min(r.right, cRect.right) - Math.max(r.left, cRect.left));
+            const iy = Math.max(0, Math.min(r.bottom, cRect.bottom) - Math.max(r.top, cRect.top));
+            const area = ix * iy;
+            if (area > bestArea) {
+                bestArea = area;
+                bestRect = r;
+            }
+        }
+        return bestRect;
+    }
+
     function syncVideoSeekbar(container, isStory = false) {
         if (!container) return;
         let seekbar = container.querySelector(':scope > .ig-clean-seekbar');
@@ -3350,6 +3688,7 @@
                     <button type="button" class="ig-clean-sb-btn ig-clean-sb-speed" title="Playback Speed">1x</button>
                     <button type="button" class="ig-clean-sb-btn ig-clean-sb-pip" title="Picture-in-Picture">⧉</button>
                 </span>
+                <button type="button" class="ig-clean-sb-btn ig-clean-sb-settings" title="Settings">${SVG_GEAR}</button>
             `;
             // Prevent Instagram's video tap overlay from hijacking seekbar clicks/drags
             ['click', 'mousedown', 'pointerdown', 'touchstart'].forEach(evt => {
@@ -3364,7 +3703,7 @@
                 e.preventDefault();
                 const vid = seekbar._igVideo;
                 if (!vid) return;
-                if (vid.paused) vid.play().catch(() => {});
+                if (vid.paused) vid.play().catch(() => { });
                 else vid.pause();
             });
 
@@ -3379,8 +3718,14 @@
                 });
             });
 
-            range.addEventListener('pointerdown', () => { seekbar._igDragging = true; });
-            window.addEventListener('pointerup', () => { seekbar._igDragging = false; });
+            range.addEventListener('pointerdown', () => {
+                seekbar._igDragging = true;
+                seekbar.classList.add('is-dragging');
+            });
+            window.addEventListener('pointerup', () => {
+                seekbar._igDragging = false;
+                seekbar.classList.remove('is-dragging');
+            });
             range.addEventListener('input', () => {
                 const vid = seekbar._igVideo;
                 if (!vid || !Number.isFinite(vid.duration) || vid.duration <= 0) return;
@@ -3392,7 +3737,16 @@
             seekbar.querySelector('.ig-clean-sb-more').addEventListener('click', (e) => {
                 e.preventDefault();
                 const pro = seekbar.querySelector('.ig-clean-sb-pro');
-                if (pro) pro.style.display = pro.style.display === 'none' ? 'inline-flex' : 'none';
+                if (pro) {
+                    const open = pro.style.display === 'none';
+                    pro.style.display = open ? 'inline-flex' : 'none';
+                    seekbar.classList.toggle('is-pro-open', open);
+                }
+            });
+            seekbar.querySelector('.ig-clean-sb-settings')?.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                showIconSettingsModal();
             });
 
             seekbar.querySelector('.ig-clean-sb-in').addEventListener('click', (e) => {
@@ -3457,7 +3811,7 @@
                 try {
                     if (document.pictureInPictureElement) await document.exitPictureInPicture();
                     else if (vid.requestPictureInPicture) await vid.requestPictureInPicture();
-                } catch (_) {}
+                } catch (_) { }
             });
         }
 
@@ -3495,20 +3849,51 @@
         const playBtn = seekbar.querySelector('.ig-clean-sb-play');
         const range = seekbar.querySelector('.ig-clean-sb-range');
         const timeEl = seekbar.querySelector('.ig-clean-sb-time');
+        const speedBtn = seekbar.querySelector('.ig-clean-sb-speed');
         if (playBtn) playBtn.textContent = video.paused ? '▶' : '❚❚';
+        if (speedBtn) speedBtn.textContent = `${video.playbackRate || savedSpeed || 1}x`;
         const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
         const cur = Number.isFinite(video.currentTime) ? video.currentTime : 0;
         if (range && !seekbar._igDragging) range.value = dur > 0 ? String(Math.round((cur / dur) * 1000)) : '0';
         if (timeEl) timeEl.textContent = `${formatSeekTime(cur)} / ${formatSeekTime(dur)}`;
 
-        // Position seekbar cleanly over the video's media pane (handles split-pane modals & Reels)
+        // Toggle optional seekbar buttons per user preferences
+        const showStep = isFeatureEnabled('seekbarFrameStep');
+        const showPro = isFeatureEnabled('seekbarProTools');
+        const showSbSettings = isFeatureEnabled('seekbarSettingsBtn');
+        seekbar.querySelectorAll('.ig-clean-sb-step').forEach(el => {
+            el.style.display = showStep ? '' : 'none';
+        });
+        const moreBtn = seekbar.querySelector('.ig-clean-sb-more');
+        const proSpan = seekbar.querySelector('.ig-clean-sb-pro');
+        if (moreBtn) moreBtn.style.display = showPro ? '' : 'none';
+        if (proSpan && !showPro) {
+            proSpan.style.display = 'none';
+            seekbar.classList.remove('is-pro-open');
+        }
+        const sbSettingsBtn = seekbar.querySelector('.ig-clean-sb-settings');
+        if (sbSettingsBtn) sbSettingsBtn.style.display = showSbSettings ? '' : 'none';
+
+        // Position seekbar cleanly over the video's media pane (clamped to carousel/media viewport)
         // Leave room on the right for Instagram's native bottom-right mute button on feed/modal/reel videos
         const cRect = container.getBoundingClientRect();
         const vRect = video.getBoundingClientRect();
-        const leftOffset = Math.max(12, Math.round(vRect.left - cRect.left + 12));
+        const mRect = !isStory ? getMediaPaneRect(container) : null;
+        const paneLeft = mRect ? Math.max(cRect.left, mRect.left) : cRect.left;
+        const paneRight = mRect ? Math.min(cRect.right, mRect.right) : cRect.right;
+        const paneBottom = mRect ? Math.min(cRect.bottom, mRect.bottom) : cRect.bottom;
+        const clampedLeft = Math.max(paneLeft, vRect.left);
+        const clampedRight = Math.min(paneRight, vRect.right);
+        const clampedBottom = Math.min(paneBottom, vRect.bottom);
+        const useClamped = (clampedRight - clampedLeft) >= 120;
+        const effLeft = useClamped ? clampedLeft : paneLeft;
+        const effRight = useClamped ? clampedRight : paneRight;
+        const effBottom = useClamped ? clampedBottom : paneBottom;
+
+        const leftOffset = Math.max(12, Math.round(effLeft - cRect.left + 12));
         const rightPad = isStory ? 12 : 56;
-        const rightOffset = Math.max(rightPad, Math.round(cRect.right - vRect.right + rightPad));
-        const bottomOffset = isStory ? 68 : Math.max(12, Math.round(cRect.bottom - vRect.bottom + 12));
+        const rightOffset = Math.max(rightPad, Math.round(cRect.right - effRight + rightPad));
+        const bottomOffset = isStory ? 68 : Math.max(12, Math.round(cRect.bottom - effBottom + 12));
         seekbar.style.left = `${leftOffset}px`;
         seekbar.style.right = `${rightOffset}px`;
         seekbar.style.bottom = `${bottomOffset}px`;
@@ -3559,36 +3944,34 @@
 
         if (!isStory) {
             const cRect = container.getBoundingClientRect();
-            let mRect = null;
-            if (container.closest?.('[role="dialog"]')) {
-                const { ul } = getCarouselInfo(container);
-                if (ul) {
-                    const r = getCarouselViewport(container, ul).getBoundingClientRect();
-                    if (r.width >= 180 && r.height >= 180) mRect = r;
-                }
-                if (!mRect) {
-                    let bestArea = 0;
-                    const candidates = [...getPostImages(container), ...container.querySelectorAll('video')];
-                    for (const el of candidates) {
-                        const r = el.getBoundingClientRect();
-                        if (r.width < 180 || r.height < 180) continue;
-                        const ix = Math.max(0, Math.min(r.right, cRect.right) - Math.max(r.left, cRect.left));
-                        const iy = Math.max(0, Math.min(r.bottom, cRect.bottom) - Math.max(r.top, cRect.top));
-                        const area = ix * iy;
-                        if (area > bestArea) {
-                            bestArea = area;
-                            mRect = r;
-                        }
-                    }
-                }
-            }
+            const mRect = getMediaPaneRect(container);
             if (mRect && (cRect.right - mRect.right) > 120) {
-                bar.style.top = `${Math.max(12, Math.round(mRect.top - cRect.top + 12))}px`;
+                bar.style.top = `${Math.max(10, Math.round(mRect.top - cRect.top + 10))}px`;
                 bar.style.right = `${Math.max(12, Math.round(cRect.right - mRect.right + 12))}px`;
             } else {
                 bar.style.top = '';
                 bar.style.right = '';
             }
+        }
+
+        if (!container.dataset.igHoverBound) {
+            container.dataset.igHoverBound = '1';
+            const updateHover = (e) => {
+                const mRect = !isStory ? getMediaPaneRect(container) : container.getBoundingClientRect();
+                const overMedia = mRect &&
+                    e.clientX >= mRect.left && e.clientX <= mRect.right &&
+                    e.clientY >= mRect.top && e.clientY <= mRect.bottom;
+                const overUi = Boolean(e.target?.closest?.('.ig-clean-bar, .ig-clean-seekbar'));
+                container.classList.toggle('ig-clean-media-hover', Boolean(overMedia || overUi));
+            };
+            container.addEventListener('mousemove', updateHover, { passive: true });
+            container.addEventListener('mouseenter', updateHover, { passive: true });
+            container.addEventListener('mouseleave', () => {
+                container.classList.remove('ig-clean-media-hover');
+            }, { passive: true });
+            container.addEventListener('transitionend', () => {
+                syncVideoSeekbar(container, isStory);
+            }, { passive: true });
         }
 
         syncVideoSeekbar(container, isStory);
@@ -3814,15 +4197,17 @@
                 z-index: 9999;
                 display: flex;
                 align-items: center;
-                gap: 4px;
-                padding: 3px 6px;
-                background: rgba(18, 18, 22, 0.55);
+                gap: 2px;
+                padding: 2px 5px;
+                background: rgba(18, 18, 22, 0.38);
                 backdrop-filter: blur(8px);
                 -webkit-backdrop-filter: blur(8px);
-                border: 1px solid rgba(255, 255, 255, 0.12);
+                border: 1px solid rgba(255, 255, 255, 0.08);
                 border-radius: 999px;
-                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
-                pointer-events: auto;
+                box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+                opacity: 0;
+                pointer-events: none;
+                transition: opacity 0.18s ease;
             }
             .ig-clean-bar.ig-clean-story {
                 top: 64px;
@@ -3832,21 +4217,28 @@
                 top: auto;
                 bottom: 4px;
                 right: 4px;
+                opacity: 0.85;
+                pointer-events: auto;
             }
             .ig-clean-btn {
-                width: 32px;
-                height: 32px;
+                width: 24px;
+                height: 24px;
                 padding: 0;
                 border: none;
                 background: transparent;
                 color: #fff;
-                opacity: 0.82;
+                opacity: 0.72;
                 display: flex;
                 align-items: center;
                 justify-content: center;
                 cursor: pointer;
-                filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.85));
+                filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.75));
                 transition: transform 0.15s ease, opacity 0.15s ease;
+            }
+            .ig-clean-btn svg {
+                width: 14px;
+                height: 14px;
+                display: block;
             }
             .ig-clean-btn:hover {
                 opacity: 1;
@@ -3870,19 +4262,36 @@
                 max-width: calc(100% - 24px);
                 box-sizing: border-box;
                 padding: 5px 10px;
-                background: rgba(18, 18, 22, 0.58);
+                background: rgba(18, 18, 22, 0.54);
                 backdrop-filter: blur(8px);
                 -webkit-backdrop-filter: blur(8px);
-                border: 1px solid rgba(255, 255, 255, 0.14);
+                border: 1px solid rgba(255, 255, 255, 0.12);
                 border-radius: 14px;
-                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
-                pointer-events: auto;
-                opacity: 0.72;
-                transition: opacity 0.15s ease;
+                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+                pointer-events: none;
+                opacity: 0;
+                transition: opacity 0.18s ease;
             }
+            [data-ig-clean-attached].ig-clean-media-hover > .ig-clean-bar,
+            [data-ig-clean-attached].ig-clean-media-hover > .ig-clean-seekbar,
+            .ig-clean-bar:hover,
+            .ig-clean-bar:focus-within,
             .ig-clean-seekbar:hover,
-            .ig-clean-seekbar:focus-within {
+            .ig-clean-seekbar:focus-within,
+            .ig-clean-seekbar.is-dragging,
+            .ig-clean-seekbar.is-pro-open {
                 opacity: 1;
+                pointer-events: auto;
+            }
+            .ig-clean-sb-settings {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .ig-clean-sb-settings svg {
+                width: 13px;
+                height: 13px;
+                display: block;
             }
             .ig-clean-sb-btn {
                 border: none;
@@ -4206,14 +4615,134 @@
                 background: #2e3036;
                 margin: 4px 0;
             }
+            .ig-clean-zoom-backdrop {
+                background: rgba(8, 8, 12, 0.92);
+                padding: 0;
+            }
+            .ig-clean-zoom-bar {
+                position: fixed;
+                top: 16px;
+                right: 16px;
+                z-index: 1000001;
+                display: flex;
+                gap: 8px;
+                align-items: center;
+            }
+            .ig-clean-zoom-stage {
+                width: 100vw;
+                height: 100vh;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                overflow: hidden;
+            }
+            .ig-clean-zoom-img {
+                max-width: 94vw;
+                max-height: 90vh;
+                object-fit: contain;
+                border-radius: 6px;
+                cursor: zoom-in;
+                user-select: none;
+                box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+            }
+            .ig-clean-zoom-img.is-100 {
+                max-width: none;
+                max-height: none;
+                border-radius: 0;
+                cursor: grab;
+            }
+            .ig-clean-zoom-media {
+                max-width: 94vw;
+                max-height: 90vh;
+                border-radius: 6px;
+                box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+            }
         `);
 
         if (typeof GM_registerMenuCommand === 'function') {
             GM_registerMenuCommand('Customize Toolbar Icons', showIconSettingsModal);
         }
 
+        const findShortcutTarget = () => {
+            const hovered = document.querySelector('[data-ig-clean-attached].ig-clean-media-hover');
+            if (hovered) return hovered;
+            const dialog = document.querySelector('div[role="dialog"] [data-ig-clean-attached]');
+            if (dialog) return dialog;
+            const cy = (window.innerHeight || 800) / 2;
+            const cx = (window.innerWidth || 1280) / 2;
+            let best = null;
+            let bestDist = Infinity;
+            document.querySelectorAll('[data-ig-clean-attached]').forEach(el => {
+                const r = el.getBoundingClientRect();
+                if (r.width < 150 || r.height < 150) return;
+                if (r.bottom < 0 || r.top > (window.innerHeight || 800)) return;
+                const d = Math.hypot((r.left + r.right) / 2 - cx, (r.top + r.bottom) / 2 - cy);
+                if (d < bestDist) {
+                    bestDist = d;
+                    best = el;
+                }
+            });
+            return best;
+        };
+
+        document.addEventListener('click', (e) => {
+            if (!e.altKey || e.button !== 0) return;
+            const container = e.target?.closest?.('[data-ig-clean-attached]');
+            if (!container || e.target.closest('.ig-clean-bar, .ig-clean-seekbar, a, button')) return;
+            e.preventDefault();
+            e.stopPropagation();
+            handleAction(container, 'zoom');
+        }, true);
+
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') closeModals();
+            if (e.key === 'Escape') {
+                closeModals();
+                return;
+            }
+            if (!isFeatureEnabled('enableKeyboardShortcuts')) return;
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            const t = e.target;
+            if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+            if (document.querySelector('.ig-clean-modal-backdrop')) return;
+
+            const key = e.key.toLowerCase();
+            if (e.shiftKey && key === 's') {
+                e.preventDefault();
+                showIconSettingsModal();
+                return;
+            }
+            if (e.shiftKey) return;
+
+            const container = findShortcutTarget();
+            if (!container) return;
+            const vid = findActiveVideo(container);
+
+            if (key === ' ' || key === 'k') {
+                if (!vid) return;
+                e.preventDefault();
+                if (vid.paused) vid.play().catch(() => { });
+                else vid.pause();
+            } else if (key === 'j' || key === 'l' || ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && getCarouselInfo(container).slides.length <= 1)) {
+                if (!vid || !Number.isFinite(vid.duration)) return;
+                e.preventDefault();
+                const delta = (key === 'j' || e.key === 'ArrowLeft') ? -5 : 5;
+                vid.currentTime = Math.min(vid.duration, Math.max(0, vid.currentTime + delta));
+            } else if (e.key === ',' || e.key === '.') {
+                if (!vid || !Number.isFinite(vid.duration)) return;
+                e.preventDefault();
+                if (!vid.paused) vid.pause();
+                vid.currentTime = Math.min(vid.duration, Math.max(0, vid.currentTime + (e.key === ',' ? -0.04 : 0.04)));
+            } else if (key === 'm') {
+                if (!vid) return;
+                e.preventDefault();
+                vid.muted = !vid.muted;
+            } else if (key === 'd') {
+                e.preventDefault();
+                handleAction(container, 'media');
+            } else if (key === 'z') {
+                e.preventDefault();
+                handleAction(container, 'zoom');
+            }
         });
 
         scanAndAttach();
