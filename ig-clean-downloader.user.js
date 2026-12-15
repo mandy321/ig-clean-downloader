@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         IG Clean Downloader (HQ Media, Thumbnails, Avatars & Picker)
 // @namespace    https://github.com/mandy321/ig-clean-downloader
-// @version      1.8.24
+// @version      1.8.25
 // @author       mandy321
 // @license      MIT
 // @description  Download & preview Instagram's highest-quality Photos, Reels, Carousels, Stories, Highlights, Thumbnails, Short Clips & Sharpest/Exact Video Frames — plus Tab-Audio Guard, Clean Feed, Profile Bulk Grid, DM Media & Visual Picker, with zero ads or tracking.
@@ -1711,7 +1711,7 @@
         compareBtn.textContent = 'Compare (2-3)';
         compareBtn.addEventListener('click', () => {
             const picked = [];
-            grid.querySelectorAll('.ig-clean-picker-card').forEach((card, i) => {
+            grid.querySelectorAll('.ig-clean-card').forEach((card, i) => {
                 if (card.querySelector('input[type="checkbox"]')?.checked && entries[i]) {
                     picked.push({ url: entries[i].previewUrl || entries[i].url, label: entries[i].label || `Item ${i + 1}`, filename: entries[i].filename });
                 }
@@ -1735,7 +1735,7 @@
             chip.style.cssText = 'padding:3px 10px;font-size:11px;';
             chip.textContent = f;
             chip.addEventListener('click', () => {
-                grid.querySelectorAll('.ig-clean-picker-card').forEach((card, i) => {
+                grid.querySelectorAll('.ig-clean-card').forEach((card, i) => {
                     const ent = entries[i];
                     if (!ent) return;
                     const isVid = Boolean(ent.isVideo || (ent.filename && ent.filename.endsWith('.mp4')));
