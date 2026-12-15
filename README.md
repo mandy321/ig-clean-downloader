@@ -23,7 +23,8 @@ Most Instagram downloaders are either **ad-filled websites** that force you to p
 - **Untransformed Originals:** Automatically picks the highest `width × height` source (avoiding `stp`-resized thumbnails, with highest-bandwidth DASH fallback).
 - **Zero External Servers:** Nothing leaves your browser. No logins, no cookies sent anywhere, no ads.
 - **Frosted-Glass Hover-Only UI:** Compact, subtle controls that appear only on media hover—giving you a clean, unobstructed view of every photo and video.
-- **1-Click Simple Mode & Customizer (`⚙` / `Shift+S`):** Toggle individual icons, Frame Stepper, and Pro Tools, or switch to **Simple Mode** in one click for a minimal viewer & downloader.
+- **1-Click Simple Mode Toggle & Customizer (`⚙` / `Shift+S`):** Toggle **Simple Mode** on for a minimal viewer & downloader (`↓`, `↗`, `☁️`, clean seekbar)—and toggle it off anytime to restore your previous full setup.
+- **Hover-Only Controls Toggle:** Controls appear only on media hover by default for an unobstructed view, or turn **Hover-Only Controls** off in Settings to keep them always visible.
 - **In-Page Zoom Lightbox (`Z` or `Alt+Click`) & Keyboard Shortcuts:** Inspect untransformed full-resolution photos with 100% zoom & drag-to-pan, plus zero-UI playback/download shortcuts.
 - **Exact Frame Capture + Sharpest Frame Finder (`✨` / `✨Full`):** Scrub any Reel, Video Post, or Story frame-by-frame (`±0.04s`), or auto-scan a 5s/custom range (or the entire video) to find, compare, and save up to 30 sharpest frames as lossless `.png`.
 - **Tab-Audio Guard, Persistent Speed & Clean Feed (`⚙`):** Keep Instagram audio playing when switching tabs, remember volume & playback speed (`0.5x`–`2x`), export `.webm` short clips (`🎬`), and optionally hide Sponsored/Suggested posts & feed Reels.
@@ -69,7 +70,8 @@ Most Instagram downloaders are either **ad-filled websites** that force you to p
   - Save (`↓`) or open in a new tab (`↗`) for **Posts, Carousels, Reels, Stories, Highlights, and HD Profile Pictures**.
 - **Video & Reel Playback Seekbar & Pro Tools (`⋯`):**
   - Hover-revealed frosted-glass scrubber on video Posts, Reels, and Stories with **Play/Pause** (`▶` / `❚❚`), optional **Frame-Step** (`‹` / `›` ±`0.04s`), smooth timeline scrubbing, live time readout, and **Settings (`⚙`)**.
-  - **1-Click Simple Mode (`⚙` → `Simple Mode`):** Instantly hides Frame Stepper, Pro Tools, and extra buttons—leaving only `↓`, `↗`, `☁️`, and a clean seekbar.
+  - **Simple Mode Toggle (`⚙` → `Simple Mode`):** Toggle on to hide Frame Stepper, Pro Tools, and extra buttons—leaving only `↓`, `↗`, `☁️`, and a clean seekbar. Toggle off anytime to restore your previous full setup.
+  - **Hover-Only Controls Toggle (`⚙` → `Hover-Only Controls`):** Choose between clean hover-only UI (default) or always-visible controls.
   - **Best & Sharpest Frame Finder (`✨` / `✨Full`):** Set `[` and `]` range markers (or scan the entire video with `✨Full`) to automatically score frames by sharpness, then preview, copy to clipboard, compare side-by-side, or save as lossless `.png`.
   - **Short Clip Maker (`🎬`), Persistent Playback Speed (`0.5x`–`2x`) & Volume, & Picture-in-Picture (`⧉`):** Export `.webm` clips from any timeline range, keep your preferred volume and playback speed across videos, or pop out videos into PiP.
   - Also supports right-click to toggle native HTML5 video controls.
@@ -77,7 +79,7 @@ Most Instagram downloaders are either **ad-filled websites** that force you to p
   - Press **`Z`** (or **`Alt+Click`** media) to open an in-page full-resolution lightbox with click-to-toggle `100%` zoom and drag-to-pan.
   - **Shortcuts:** `Space` / `K` (Play/Pause) · `J` / `L` or `←` / `→` (Seek `±5s`) · `,` / `.` (Frame step) · `M` (Mute) · `D` (Download) · `Z` (Zoom) · `Shift+S` (Settings) · `Esc` (Close).
 - **Playback, Audio & Clean Feed Settings (`⚙` / `Shift+S` / Extension Menu):**
-  - **Keep Audio Playing on Tab Switch:** Prevents Instagram from muting or pausing audio when you switch browser tabs.
+  - **Keep Audio Playing on Tab Switch:** Prevents Instagram from muting or pausing audio when you switch to or open another browser tab.
   - **Always Start Unmuted** & **Watch Without Pausing** modes.
   - **Clean Feed Toggles:** Optionally hide Suggested/Sponsored posts and home-feed Reels.
   - *Tip:* Even if you hide both Settings icons, you can always reopen Settings via **`Shift+S`** or **Tampermonkey/Violentmonkey → Customize Toolbar Icons**.
