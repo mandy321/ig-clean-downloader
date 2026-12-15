@@ -10,7 +10,7 @@
 [![Last Commit](https://img.shields.io/github/last-commit/mandy321/ig-clean-downloader?style=for-the-badge&color=8b5cf6)](https://github.com/mandy321/ig-clean-downloader/commits/main)
 [![License](https://img.shields.io/github/license/mandy321/ig-clean-downloader?style=for-the-badge&color=6c757d)](https://github.com/mandy321/ig-clean-downloader/blob/main/LICENSE)
 
-**[⚡ 1-Click Install (GitHub)](https://github.com/mandy321/ig-clean-downloader/releases/latest/download/ig-clean-downloader.user.js)** · **[🍴 Install via Greasy Fork](https://greasyfork.org/en/scripts/607739-ig-clean-downloader-hq-media-thumbnails-avatars-picker)** · **[All Releases](https://github.com/mandy321/ig-clean-downloader/releases)** · **[Report a Bug](https://github.com/mandy321/ig-clean-downloader/issues)**
+**[⚡ 1-Click Install Userscript (GitHub)](https://github.com/mandy321/ig-clean-downloader/releases/latest/download/ig-clean-downloader.user.js)** · **[📱 Download Android App (APK)](https://github.com/mandy321/ig-clean-downloader/releases/latest/download/ig-clean-android-v1.0.0.apk)** · **[🍴 Greasy Fork](https://greasyfork.org/en/scripts/607739-ig-clean-downloader-hq-media-thumbnails-avatars-picker)** · **[All Releases](https://github.com/mandy321/ig-clean-downloader/releases)** · **[Report a Bug](https://github.com/mandy321/ig-clean-downloader/issues)**
 
 ---
 
@@ -101,6 +101,18 @@ Most Instagram downloaders are either **ad-filled websites** that force you to p
 1. Install **[Tampermonkey](https://www.tampermonkey.net/)** or **[Violentmonkey](https://violentmonkey.github.io/)** (Chrome, Brave, Edge, or Firefox).
 2. Click **[Install ig-clean-downloader.user.js](https://github.com/mandy321/ig-clean-downloader/releases/latest/download/ig-clean-downloader.user.js)** (or install from **[Greasy Fork](https://greasyfork.org/en/scripts/607739-ig-clean-downloader-hq-media-thumbnails-avatars-picker)**) and confirm **Install**.
 3. Refresh `instagram.com` — you're ready to go.
+
+---
+
+## Android App (APK)
+
+Prefer using the official Instagram app on Android? **IG Clean Android** brings the same ad-free, 100% local downloader natively to your phone—available directly in the **[Latest Release Assets](https://github.com/mandy321/ig-clean-downloader/releases/latest)** (`ig-clean-android-v1.0.0.apk`).
+
+- **[📱 Download ig-clean-android-v1.0.0.apk](https://github.com/mandy321/ig-clean-downloader/releases/latest/download/ig-clean-android-v1.0.0.apk)**
+- **Share → IG Clean:** Share any Post, Reel, Carousel, Story, Highlight, or Profile (`instagram.com/username/`) directly from Instagram to open an action sheet—or enable **Auto-Download on Share** to save in the background (with **Video + Thumbnail** support) and stay inside Instagram.
+- **Built-In Saved Gallery & Slideshow:** Browse downloaded photos and videos inside the **Saved** tab with **Search & `@creator` filters**, **tap-to-slide / swipe**, **Slideshow** (all or selected), **0.5x–2x** video playback speed, and **double-tap / pinch-to-zoom**.
+- **Power Tools:** Interactive **Frame Scrubber** (`.png`), **Short Clip Trimmer** (`In`/`Out` `.mp4`), **Audio Extraction** (`.m4a`), **Batch Link Queue**, **Per-Username Subfolders**, **Private Mode (`.nomedia`)**, and an **Android Quick Settings Tile** (*Save Copied Link*).
+- **100% Local Session:** Optional in-app WebView login for Stories, Highlights, and private posts—nothing leaves your device.
 
 ---
 
