@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         IG Clean Downloader (HQ Media, Thumbnails, Avatars & Picker)
 // @namespace    https://github.com/mandy321/ig-clean-downloader
-// @version      1.8.25
+// @version      1.8.26
 // @author       mandy321
 // @license      MIT
 // @description  Download & preview Instagram's highest-quality Photos, Reels, Carousels, Stories, Highlights, Thumbnails, Short Clips & Sharpest/Exact Video Frames — plus Tab-Audio Guard, Clean Feed, Profile Bulk Grid, DM Media & Visual Picker, with zero ads or tracking.
@@ -3068,6 +3068,64 @@
             }
         });
 
+        let lastReelTime = 0;
+        const advanceToNextReel = () => {
+            if (!isFeatureEnabled('autoAdvanceReels')) return;
+            if (!location.pathname.startsWith('/reels/')) return;
+            if (video.paused || video.closest('.ig-clean-modal, .ig-clean-lightbox')) return;
+            if (container?.querySelector('.ig-clean-seekbar.is-dragging, .ig-clean-seekbar.is-pro-open')) return;
+            if (document.querySelector('.ig-clean-modal-backdrop, .ig-clean-lightbox.is-open')) return;
+
+            const vr = video.getBoundingClientRect();
+            const vw = window.innerWidth || 1280;
+            const vh = window.innerHeight || 800;
+            if (vr.width < 120 || vr.height < 180) return;
+            const cx = (vr.left + vr.right) / 2;
+            const cy = (vr.top + vr.bottom) / 2;
+            if (cx < 0 || cx > vw || cy < 0 || cy > vh) return;
+
+            const now = Date.now();
+            if (video._igAutoAdvancedAt && now - video._igAutoAdvancedAt < 2500) return;
+            video._igAutoAdvancedAt = now;
+
+            const videos = Array.from(document.querySelectorAll('section video, main video, video'))
+                .filter(v => v !== video && !v.closest('.ig-clean-modal, .ig-clean-lightbox, [aria-hidden="true"]'));
+            const nextVideo = videos
+                .map(v => ({ v, r: v.getBoundingClientRect() }))
+                .filter(({ r }) => r.width >= 120 && r.height >= 180 && r.top > vr.top + 40)
+                .sort((a, b) => a.r.top - b.r.top)[0]?.v;
+
+            if (nextVideo) {
+                nextVideo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } else {
+                document.dispatchEvent(new KeyboardEvent('keydown', {
+                    key: 'ArrowDown',
+                    code: 'ArrowDown',
+                    keyCode: 40,
+                    which: 40,
+                    bubbles: true,
+                    cancelable: true
+                }));
+            }
+        };
+        video.addEventListener('ended', advanceToNextReel);
+        video.addEventListener('timeupdate', () => {
+            if (!isFeatureEnabled('autoAdvanceReels') || !location.pathname.startsWith('/reels/')) {
+                lastReelTime = video.currentTime || 0;
+                return;
+            }
+            const dur = video.duration;
+            const cur = video.currentTime;
+            if (Number.isFinite(dur) && dur > 1.5) {
+                const looped = lastReelTime >= dur - 0.4 && cur < 0.5;
+                const nearEnd = cur >= dur - 0.08;
+                if (looped || nearEnd) {
+                    advanceToNextReel();
+                }
+            }
+            lastReelTime = cur;
+        });
+
         const toggleVideoControls = (vid, e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -3130,6 +3188,7 @@
         { key: 'keepAudioOnTabSwitch', label: 'Keep Audio Playing on Tab Switch', defaultVal: true, note: 'Prevents Instagram from muting/pausing when switching tabs' },
         { key: 'alwaysStartUnmuted', label: 'Always Start Videos Unmuted', defaultVal: false, note: 'Automatically unmutes videos on play' },
         { key: 'watchWithoutPausing', label: 'Story / Reel Watch Without Pausing', defaultVal: false, note: 'Prevents auto-advance or blur-pause while inspecting' },
+        { key: 'autoAdvanceReels', label: 'Auto-Advance Reels', defaultVal: false, note: 'Automatically scrolls to the next Reel when the current one finishes' },
         { key: 'hideSuggestedAndAds', label: 'Clean Feed: Hide Suggested & Sponsored', defaultVal: false, note: 'Hides Suggested for you & Sponsored posts in feed' },
         { key: 'hideFeedReels', label: 'Clean Feed: Hide Reels in Home Feed', defaultVal: false, note: 'Hides Reels cards from the main home feed' },
         { key: 'enableDmSupport', label: 'DM / Ephemeral Media Support', defaultVal: true, note: 'Adds download pill to Direct Message media' },
@@ -4074,19 +4133,44 @@
 
         if (!container.dataset.igHoverBound) {
             container.dataset.igHoverBound = '1';
+            let storyLeaveTimer = null;
+            const scheduleStoryLeave = () => {
+                clearTimeout(storyLeaveTimer);
+                storyLeaveTimer = setTimeout(() => {
+                    if (!container.querySelector(':scope > .ig-clean-bar:hover, :scope > .ig-clean-seekbar:hover')) {
+                        container.classList.remove('ig-clean-media-hover');
+                    }
+                }, 120);
+            };
             const updateHover = (e) => {
                 const mRect = !isStory ? getMediaPaneRect(container) : container.getBoundingClientRect();
                 const overMedia = mRect &&
                     e.clientX >= mRect.left && e.clientX <= mRect.right &&
                     e.clientY >= mRect.top && e.clientY <= mRect.bottom;
                 const overUi = Boolean(e.target?.closest?.('.ig-clean-bar, .ig-clean-seekbar'));
-                container.classList.toggle('ig-clean-media-hover', Boolean(overMedia || overUi));
+                const active = Boolean(overMedia || overUi);
+
+                if (isStory) {
+                    if (active) {
+                        clearTimeout(storyLeaveTimer);
+                        container.classList.add('ig-clean-media-hover');
+                    } else {
+                        scheduleStoryLeave();
+                    }
+                    return;
+                }
+
+                container.classList.toggle('ig-clean-media-hover', active);
             };
             container.addEventListener('mousemove', updateHover, { passive: true });
             container.addEventListener('mouseenter', updateHover, { passive: true });
             container.addEventListener('pointerdown', updateHover, { passive: true });
             container.addEventListener('mouseleave', () => {
-                container.classList.remove('ig-clean-media-hover');
+                if (isStory) {
+                    scheduleStoryLeave();
+                } else {
+                    container.classList.remove('ig-clean-media-hover');
+                }
             }, { passive: true });
             container.addEventListener('transitionend', () => {
                 syncVideoSeekbar(container, isStory);
@@ -4304,15 +4388,16 @@
             if (activeEl) {
                 const er = activeEl.getBoundingClientRect();
                 let box = activeEl.parentElement;
-                while (box && box !== document.body) {
+                let candidate = box;
+                while (box && box !== document.body && box.tagName !== 'SECTION') {
                     const br = box.getBoundingClientRect();
-                    if (br.width > er.width + 60 || br.width > vw * 0.8) break;
-                    if (box.matches('div[style][class]') && br.width >= 220 && br.height >= 300) break;
+                    if (br.width > vw * 0.65 || br.width < er.width - 10) break;
+                    if (br.width >= 220 && br.height >= 300) {
+                        candidate = box;
+                    }
                     box = box.parentElement;
                 }
-                if (!box || box === document.body || box.getBoundingClientRect().width > vw * 0.8) {
-                    box = activeEl.parentElement;
-                }
+                box = candidate || activeEl.parentElement;
                 if (box) injectButtons(box, true);
             }
         }
